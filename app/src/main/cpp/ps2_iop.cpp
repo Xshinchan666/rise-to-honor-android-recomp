@@ -3,10 +3,17 @@
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 PS2IOP::PS2IOP(PS2Memory& m) : mem(m), pc(0), nextPc(0), steps(0), halted(false) {
-    for (int i = 0; i < 32; i++) regs[i] = 0;
+    for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; }
+}
+void PS2IOP::triggerException(uint32_t excCode, uint32_t epc) {
+    cop0[14] = epc;
+    cop0[13] = (cop0[13] & ~0x7Cu) | ((excCode & 0x1F) << 2);
+    cop0[12] |= 0x2;
+    nextPc = 0x80000080;
+    LOGI("IOP exception %u -> 0x80000080 (EPC=0x%08X)", excCode, epc);
 }
 void PS2IOP::reset(uint32_t entry) {
-    for (int i = 0; i < 32; i++) regs[i] = 0;
+    for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; }
     pc = entry;
     nextPc = entry + 4;
     steps = 0;
@@ -174,6 +181,14 @@ void PS2IOP::step() {
             case 0x2A: writeReg(rd, (int32_t)regs[rs] < (int32_t)regs[rt] ? 1 : 0); break;
             case 0x2B: writeReg(rd, regs[rs] < regs[rt] ? 1 : 0); break;
             default: break;
+        }
+        return;
+    }
+    if (op == 0x10) {
+        if (rs == 0x00) writeReg(rt, cop0[rd]);
+        else if (rs == 0x04) cop0[rd] = regs[rt];
+        else if (rs == 0x10) {
+            if (funct == 0x18) { nextPc = cop0[14]; cop0[12] &= ~0x2u; }
         }
         return;
     }

@@ -29,6 +29,8 @@ public:
 private:
     PS2Memory& mem;
     uint32_t regs[32];
+    uint32_t cop0[32];
+    void triggerException(uint32_t excCode, uint32_t epc);
     uint32_t pc;
     uint32_t nextPc;
     uint64_t steps;
