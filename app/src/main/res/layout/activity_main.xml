@@ -1,98 +1,215 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-<LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
-    <TextView
-        android:id="@+id/statusText"
+    android:background="#FF111111">
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Memeriksa folder RiseToHonor..."
-        android:textSize="18sp"
-        android:padding="16dp" />
-    <Button
-        android:id="@+id/openSettingsBtn"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Memeriksa folder RiseToHonor..."
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:padding="12dp" />
+            <Button
+                android:id="@+id/openSettingsBtn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Buka Pengaturan Izin Penyimpanan"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/btnPickBios"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Pilih BIOS (.bin) dari HP" />
+            <Button
+                android:id="@+id/btnPlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Main" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cheat"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp"
+                android:paddingTop="16dp" />
+            <CheckBox
+                android:id="@+id/chkGod"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="God Mode"
+                android:textColor="#FFFFFFFF" />
+            <CheckBox
+                android:id="@+id/chkHealth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Darah Tak Habis"
+                android:textColor="#FFFFFFFF" />
+            <CheckBox
+                android:id="@+id/chkChi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chi Tak Habis"
+                android:textColor="#FFFFFFFF" />
+            <CheckBox
+                android:id="@+id/chkOneHit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="One Hit Kill"
+                android:textColor="#FFFFFFFF" />
+            <CheckBox
+                android:id="@+id/chkUnlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Buka Semua Level"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+    </ScrollView>
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Buka Pengaturan Izin Penyimpanan"
-        android:visibility="gone" />
-    <Button
-        android:id="@+id/btnPickBios"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Pilih BIOS (.bin) dari HP" />
-    <Button
-        android:id="@+id/btnPlay"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Main" />
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Cheat"
-        android:textSize="18sp"
-        android:paddingTop="16dp" />
-    <CheckBox
-        android:id="@+id/chkGod"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="God Mode" />
-    <CheckBox
-        android:id="@+id/chkHealth"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Darah Tak Habis" />
-    <CheckBox
-        android:id="@+id/chkChi"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Chi Tak Habis" />
-    <CheckBox
-        android:id="@+id/chkOneHit"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="One Hit Kill" />
-    <CheckBox
-        android:id="@+id/chkUnlock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Buka Semua Level" />
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Tombol Game"
-        android:textSize="18sp"
-        android:paddingTop="16dp" />
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/btnUp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Atas" />
-        <Button android:id="@+id/btnDown" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Bawah" />
-        <Button android:id="@+id/btnLeft" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Kiri" />
-        <Button android:id="@+id/btnRight" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Kanan" />
-    </LinearLayout>
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/btnTriangle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Segitiga" />
-        <Button android:id="@+id/btnSquare" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Kotak" />
-        <Button android:id="@+id/btnCircle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Bulat" />
-        <Button android:id="@+id/btnCross" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Silang" />
-    </LinearLayout>
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/btnStart" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Start" />
-        <Button android:id="@+id/btnSelect" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Select" />
-        <Button android:id="@+id/btnL1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="L1" />
-        <Button android:id="@+id/btnR1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="R1" />
-    </LinearLayout>
+        android:layout_height="280dp"
+        android:background="#FF1A1A1A"
+        android:padding="12dp">
+        <Button
+            android:id="@+id/btnL1"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentStart="true"
+            android:background="@drawable/pad_button"
+            android:text="L1"
+            android:textColor="#FFFFFFFF" />
+        <Button
+            android:id="@+id/btnR1"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:background="@drawable/pad_button"
+            android:text="R1"
+            android:textColor="#FFFFFFFF" />
+        <Button
+            android:id="@+id/btnSelect"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginEnd="40dp"
+            android:background="@drawable/pad_button"
+            android:text="Select"
+            android:textColor="#FFFFFFFF" />
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginStart="40dp"
+            android:background="@drawable/pad_button"
+            android:text="Start"
+            android:textColor="#FFFFFFFF" />
+        <RelativeLayout
+            android:layout_width="180dp"
+            android:layout_height="180dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentStart="true">
+            <Button
+                android:id="@+id/btnUp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentTop="true"
+                android:layout_centerHorizontal="true"
+                android:background="@drawable/pad_button"
+                android:text="▲"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp" />
+            <Button
+                android:id="@+id/btnDown"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:background="@drawable/pad_button"
+                android:text="▼"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp" />
+            <Button
+                android:id="@+id/btnLeft"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/pad_button"
+                android:text="◀"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp" />
+            <Button
+                android:id="@+id/btnRight"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/pad_button"
+                android:text="▶"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp" />
+        </RelativeLayout>
+        <RelativeLayout
+            android:layout_width="180dp"
+            android:layout_height="180dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentEnd="true">
+            <Button
+                android:id="@+id/btnTriangle"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentTop="true"
+                android:layout_centerHorizontal="true"
+                android:background="@drawable/pad_button_action"
+                android:text="△"
+                android:textColor="#FF4CAF50"
+                android:textSize="20sp" />
+            <Button
+                android:id="@+id/btnCross"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:background="@drawable/pad_button_action"
+                android:text="✕"
+                android:textColor="#FF2196F3"
+                android:textSize="20sp" />
+            <Button
+                android:id="@+id/btnSquare"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/pad_button_action"
+                android:text="□"
+                android:textColor="#FFE91E63"
+                android:textSize="20sp" />
+            <Button
+                android:id="@+id/btnCircle"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/pad_button_action"
+                android:text="○"
+                android:textColor="#FFFF5722"
+                android:textSize="20sp" />
+        </RelativeLayout>
+    </RelativeLayout>
 </LinearLayout>
-</ScrollView>
