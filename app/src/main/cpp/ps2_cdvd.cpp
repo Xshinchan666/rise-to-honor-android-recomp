@@ -20,6 +20,22 @@ bool PS2Cdvd::open(const std::string& path) {
     return true;
 }
 bool PS2Cdvd::isOpen() const { return opened; }
+void PS2Cdvd::seek(uint32_t lba) {
+    currentLba = lba;
+    if (totalSectors > 0 && currentLba >= totalSectors) currentLba = totalSectors - 1;
+}
+uint32_t PS2Cdvd::getCurrentLba() const { return currentLba; }
+uint32_t PS2Cdvd::readSectorsToMemory(uint32_t lba, uint32_t count, PS2Memory& mem, uint32_t destAddr) {
+    uint32_t done = 0;
+    uint8_t sector[SECTOR_SIZE];
+    for (uint32_t i = 0; i < count; i++) {
+        if (!readSector(lba + i, sector)) break;
+        mem.writeBlock(destAddr + i * SECTOR_SIZE, sector, SECTOR_SIZE);
+        done++;
+    }
+    currentLba = lba + done;
+    return done;
+}
 uint32_t PS2Cdvd::getTotalSectors() const { return totalSectors; }
 void PS2Cdvd::close() {
     opened = false;

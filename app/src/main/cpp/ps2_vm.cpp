@@ -27,12 +27,21 @@ void PS2VM::feedGifPacket(const uint8_t* data, size_t size) {
     gif.processPacket(data, size, gs);
 }
 void PS2VM::pollDmac() {
-    for (int ch = 0; ch <= 3; ch++) {
+    for (int ch = 0; ch <= 4; ch++) {
         uint32_t base = 0x10008000 + (uint32_t)ch * 0x10;
         uint32_t chcr = mem.read32(base + 0x08);
         if ((chcr & 0x01000000) == 0) continue;
         uint32_t madr = mem.read32(base + 0x00);
         uint32_t bcr = mem.read32(base + 0x04);
+        if (ch == 4) {
+            uint32_t sectors = bcr & 0xFFFF;
+            if (sectors == 0) sectors = 1;
+            uint32_t lba = cdvd.getCurrentLba();
+            uint32_t done = cdvd.readSectorsToMemory(lba, sectors, mem, madr);
+            mem.write32(base + 0x08, chcr & ~0x01000000u);
+            LOGI("DMAC ch4 CDVD: %u sektor dari LBA %u ke 0x%08X (terbaca %u)", sectors, lba, madr, done);
+            continue;
+        }
         dma.startChannel(ch, madr, bcr);
         dma.tick();
         mem.write32(base + 0x08, chcr & ~0x01000000u);
