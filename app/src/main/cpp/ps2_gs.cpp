@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cstdlib>
+#include <cmath>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -312,12 +313,52 @@ void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     }
     LOGI("GS tekstur diunggah %zu byte ke 0x%X", n, addr);
 }
+void PS2GS::setClamp(int which, uint64_t v) {
+    if (which == 1) clamp_1 = v; else clamp_2 = v;
+    LOGI("GS CLAMP_%d: wms=%u wmt=%u minu=%u maxu=%u minv=%u maxv=%u", which,
+        (uint32_t)(v & 0x7), (uint32_t)((v >> 3) & 0x7),
+        (uint32_t)((v >> 6) & 0x3FF), (uint32_t)((v >> 16) & 0x3FF),
+        (uint32_t)((v >> 26) & 0x3FF), (uint32_t)((v >> 36) & 0x3FF));
+}
+static float applyWrap(float c, int size, uint32_t mode, uint32_t mn, uint32_t mx) {
+    float s = c * (float)size;
+    if (mode == 0) {
+        s = fmodf(s, (float)size);
+        if (s < 0) s += (float)size;
+        return s;
+    }
+    if (mode == 1) {
+        if (s < 0) s = 0;
+        if (s > (float)(size - 1)) s = (float)(size - 1);
+        return s;
+    }
+    if (mode == 2) {
+        if (s < (float)mn) s = (float)mn;
+        if (s > (float)mx) s = (float)mx;
+        return s;
+    }
+    float span = (float)(mx - mn + 1);
+    if (span <= 0) return (float)mn;
+    s = (float)mn + fmodf(s - (float)mn, span);
+    if (s < (float)mn) s += span;
+    return s;
+}
 uint32_t PS2GS::sampleTex(float u, float v) const {
     if (texW <= 0 || texH <= 0 || !texSet) return 0xFFFFFFFF;
-    if (u < 0) u = 0; if (u > 1) u = 1;
-    if (v < 0) v = 0; if (v > 1) v = 1;
-    int x = (int)(u * (texW - 1));
-    int y = (int)(v * (texH - 1));
+    uint32_t wms = (uint32_t)(clamp_1 & 0x7);
+    uint32_t wmt = (uint32_t)((clamp_1 >> 3) & 0x7);
+    uint32_t minu = (uint32_t)((clamp_1 >> 6) & 0x3FF);
+    uint32_t maxu = (uint32_t)((clamp_1 >> 16) & 0x3FF);
+    uint32_t minv = (uint32_t)((clamp_1 >> 26) & 0x3FF);
+    uint32_t maxv = (uint32_t)((clamp_1 >> 36) & 0x3FF);
+    if (maxu >= (uint32_t)texW) maxu = (uint32_t)texW - 1;
+    if (maxv >= (uint32_t)texH) maxv = (uint32_t)texH - 1;
+    float uu = applyWrap(u, texW, wms, minu, maxu);
+    float vv = applyWrap(v, texH, wmt, minv, maxv);
+    int x = (int)uu;
+    int y = (int)vv;
+    if (x < 0) x = 0; if (x >= texW) x = texW - 1;
+    if (y < 0) y = 0; if (y >= texH) y = texH - 1;
     size_t base = (size_t)texTbp * 256;
     if (texPsm == 0x02) {
         size_t off = base + (size_t)(y * texW + x) * 2;
