@@ -18,6 +18,8 @@ public:
     static constexpr uint32_t DMAC_SIZE = 0x400;
     static constexpr uint32_t GS_BASE = 0x12000000;
     static constexpr uint32_t GS_SIZE = 0x1000;
+    static constexpr uint32_t SIO2_BASE = 0x1F808200;
+    static constexpr uint32_t SIO2_SIZE = 0x100;
     static constexpr uint32_t GS_DISPFB1 = 0x70;
     static constexpr uint32_t GS_DISPFB2 = 0x90;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
@@ -43,5 +45,6 @@ private:
     std::vector<uint32_t> dmac;
     std::vector<uint32_t> intc;
     std::vector<uint32_t> gs;
+    std::vector<uint32_t> sio2;
     uint8_t* translate(uint32_t addr, bool& ok) const;
 };
