@@ -40,6 +40,19 @@ public class MainActivity extends Activity {
     public native void nativeStartLoop();
     public native void nativeStopLoop();
     private SpuPlayer spuPlayer;
+    private GameView gameView;
+    private String getCheats() {
+        StringBuilder sb = new StringBuilder();
+        if (chkGod.isChecked()) sb.append("god,");
+        if (chkHealth.isChecked()) sb.append("health,");
+        if (chkChi.isChecked()) sb.append("chi,");
+        if (chkOneHit.isChecked()) sb.append("onehit,");
+        if (chkUnlock.isChecked()) sb.append("unlock,");
+        return sb.toString();
+    }
+    private void applyCheats() {
+        nativeCheat(getCheats());
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,8 +66,27 @@ public class MainActivity extends Activity {
         chkChi = findViewById(R.id.chkChi);
         chkOneHit = findViewById(R.id.chkOneHit);
         chkUnlock = findViewById(R.id.chkUnlock);
+        View.OnClickListener cheatListener = v -> applyCheats();
+        chkGod.setOnClickListener(cheatListener);
+        chkHealth.setOnClickListener(cheatListener);
+        chkChi.setOnClickListener(cheatListener);
+        chkOneHit.setOnClickListener(cheatListener);
+        chkUnlock.setOnClickListener(cheatListener);
+        View.OnClickListener buttonListener = v -> {
+            String code = (String) v.getTag();
+            if (code != null) {
+                nativeButton(code);
+                Toast.makeText(this, "Tombol " + code + " ditekan", Toast.LENGTH_SHORT).show();
+            }
+        };
+        int[] buttonIds = { R.id.btnCross, R.id.btnCircle, R.id.btnTriangle, R.id.btnSquare, R.id.btnStart, R.id.btnSelect, R.id.btnUp, R.id.btnDown, R.id.btnLeft, R.id.btnRight, R.id.btnL1, R.id.btnR1, R.id.btnL2, R.id.btnR2, R.id.btnL3, R.id.btnR3 };
+        for (int id : buttonIds) {
+            View btn = findViewById(id);
+            if (btn != null) btn.setOnClickListener(buttonListener);
+        }
         openSettingsBtn.setOnClickListener(v -> {
-            Intent i = new Intent(this, SettingsActivity.class);
+            Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            i.setData(Uri.parse("package:" + getPackageName()));
             startActivity(i);
         });
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
@@ -62,38 +94,19 @@ public class MainActivity extends Activity {
             i.setData(Uri.parse("package:" + getPackageName()));
             startActivity(i);
         }
-        int[] buttonIds = { R.id.btnUp, R.id.btnDown, R.id.btnLeft, R.id.btnRight, R.id.btnSquare, R.id.btnTriangle, R.id.btnCross, R.id.btnCircle, R.id.btnStart, R.id.btnSelect, R.id.btnL1, R.id.btnR1, R.id.btnL2, R.id.btnR2, R.id.btnL3, R.id.btnR3 };
-        String[] buttonCodes = { "UP", "DOWN", "LEFT", "RIGHT", "SQUARE", "TRIANGLE", "CROSS", "CIRCLE", "START", "SELECT", "L1", "R1", "L2", "R2", "L3", "R3" };
-        for (int i = 0; i < buttonIds.length; i++) {
-            final String code = buttonCodes[i];
-            findViewById(buttonIds[i]).setOnClickListener(v -> {
-                nativeButton(code);
-            });
-        }
-        findViewById(R.id.btnPause).setOnClickListener(v -> {
-            isPlaying = !isPlaying;
-            checkStorageAndScan();
-        });
-        GameView gameView = findViewById(R.id.gameView);
-        gameView.setFrameProvider(() -> {
-            if (isPlaying) {
-                return nativeGetFrame();
-            }
-            return null;
-        });
-        spuPlayer = new SpuPlayer(() -> {
-            if (isPlaying) {
-                return nativeGetAudioSamples(2048);
-            }
-            return new short[0];
-        });
+        gameView = new GameView(this, this);
+        addContentView(gameView, new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        gameView.setVisibility(View.GONE);
+        spuPlayer = new SpuPlayer(this);
         spuPlayer.start();
         checkStorageAndScan();
     }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkStorageAndScan();
+    }
     private void checkStorageAndScan() {
-        String status = "";
-        File iso = null;
-        File bios = null;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
                 statusText.setText("Beri izin Semua File, lalu tekan PAUSE");
@@ -101,6 +114,8 @@ public class MainActivity extends Activity {
             }
             File dir = new File(GAME_DIR);
             if (!dir.exists()) dir.mkdirs();
+            File iso = null;
+            File bios = null;
             File[] files = dir.listFiles();
             if (files != null) {
                 for (File f : files) {
@@ -110,30 +125,31 @@ public class MainActivity extends Activity {
                 }
             }
             if (iso == null || bios == null) {
-                StringBuilder sb = new StringBuilder();
-                sb.append("ISO: ");
-                if (iso != null) sb.append(iso.getName());
-                else sb.append("Tidak ada");
-                sb.append("\nBIOS: ");
-                if (bios != null) sb.append(bios.getName());
-                else sb.append("Tidak ada");
-                statusText.setText(sb.toString());
+                statusText.setText("ISO: " + (iso != null ? iso.getName() : "Tidak ada") + "\nBIOS: " + (bios != null ? bios.getName() : "Tidak ada"));
                 gamePad.setVisibility(View.GONE);
                 settingsScroll.setVisibility(View.VISIBLE);
                 isPlaying = false;
                 if (spuPlayer != null) spuPlayer.stop();
                 try { nativeStopLoop(); } catch (Throwable ignored) {}
+                if (gameView != null) gameView.stop();
                 return;
             }
-            StringBuilder sb = new StringBuilder();
-            sb.append("ISO: ").append(iso.getName());
-            sb.append("\nBIOS: ").append(bios.getName());
-            statusText.setText(sb.toString());
+            StringBuilder vmInfo = new StringBuilder();
+            vmInfo.append("ISO: ").append(iso.getName()).append("\nBIOS: ").append(bios.getName()).append("\n");
+            if (bios.getName().toLowerCase().contains("scph-39001") && bios.length() == 4194304L) vmInfo.append("BIOS: SCPH-39001.BIN 4MB ✓\n");
+            else vmInfo.append("BIOS: " + bios.getName() + " " + bios.length() + " byte (bukan SCPH-39001.BIN 4MB, fallback HLE)\n");
+            Os.setenv("RISE_ISO_PATH", iso.getAbsolutePath(), true);
+            Os.setenv("RISE_BIOS_PATH", bios.getAbsolutePath(), true);
+            Os.setenv("RISE_GAME_DIR", GAME_DIR, true);
+            Os.setenv("RISE_CHEATS", getCheats(), true);
+            String bootResult = nativeInit();
+            vmInfo.append(bootResult).append("\n");
+            File biosDest = new File(dir, "bios.bin"); if (!biosDest.exists()) { try { java.io.InputStream in = getAssets().open("bios.bin"); java.io.OutputStream out = new FileOutputStream(biosDest); byte[] buf = new byte[4096]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); in.close(); out.close(); } catch (Exception ignored) {} } File drvDir = new File(dir, "drivers"); if (!drvDir.exists()) drvDir.mkdirs(); File drvList = new File(dir, "drivers.txt"); if (!drvList.exists()) { try { java.io.InputStream in = getAssets().open("drivers.txt"); java.io.OutputStream out = new FileOutputStream(drvList); byte[] buf = new byte[4096]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); in.close(); out.close(); } catch (Exception ignored) {} }
+            statusText.setText(vmInfo.toString());
             if (isPlaying) {
                 settingsScroll.setVisibility(View.GONE);
                 gamePad.setVisibility(View.VISIBLE);
-                status = nativeInit();
-                statusText.setText(status);
+                if (gameView != null) gameView.start();
                 if (spuPlayer != null) spuPlayer.start();
                 try { nativeStartLoop(); } catch (Throwable ignored) {}
             } else {
@@ -141,6 +157,7 @@ public class MainActivity extends Activity {
                 settingsScroll.setVisibility(View.VISIBLE);
                 if (spuPlayer != null) spuPlayer.stop();
                 try { nativeStopLoop(); } catch (Throwable ignored) {}
+                if (gameView != null) gameView.stop();
             }
         } catch (Throwable e) {
             statusText.setText("Error: " + e.toString());
