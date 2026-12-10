@@ -1,0 +1,133 @@
+#include "ps2_cdvd.h"
+#include <cstdio>
+#include <cstring>
+#include <android/log.h>
+#define LOG_TAG "ps2xRuntime"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+bool PS2Cdvd::open(const std::string& path) {
+    close();
+    if (path.empty()) return false;
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fclose(f);
+    if (sz <= 0) return false;
+    totalSectors = (uint32_t)(sz / SECTOR_SIZE);
+    this->path = path;
+    opened = true;
+    LOGI("CDVD dibuka: %s sektor=%u", path.c_str(), totalSectors);
+    return true;
+}
+bool PS2Cdvd::isOpen() const { return opened; }
+uint32_t PS2Cdvd::getTotalSectors() const { return totalSectors; }
+void PS2Cdvd::close() {
+    opened = false;
+    path.clear();
+    totalSectors = 0;
+}
+bool PS2Cdvd::readSector(uint32_t lba, uint8_t* out) {
+    if (!opened || !out) return false;
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    fseek(f, (long)lba * SECTOR_SIZE, SEEK_SET);
+    size_t n = fread(out, 1, SECTOR_SIZE, f);
+    fclose(f);
+    return n == SECTOR_SIZE;
+}
+uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
+    uint8_t sector[SECTOR_SIZE];
+    if (!readSector(16, sector)) return 0;
+    uint32_t rootLba = 0;
+    uint32_t rootSize = 0;
+    memcpy(&rootLba, sector + 156 + 2, 4);
+    memcpy(&rootSize, sector + 156 + 10, 4);
+    uint32_t sectors = (rootSize + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    std::string want = name;
+    for (char& c : want) c = (char)toupper((unsigned char)c);
+    for (uint32_t s = 0; s < sectors; s++) {
+        if (!readSector(rootLba + s, sector)) break;
+        uint32_t off = 0;
+        while (off < SECTOR_SIZE) {
+            uint8_t len = sector[off];
+            if (len == 0) break;
+            uint8_t nameLen = sector[off + 32];
+            uint32_t lba = 0;
+            uint32_t sz = 0;
+            memcpy(&lba, sector + off + 2, 4);
+            memcpy(&sz, sector + off + 10, 4);
+            std::string fname((char*)(sector + off + 33), nameLen);
+            for (char& c : fname) c = (char)toupper((unsigned char)c);
+            size_t semi = fname.find(';');
+            if (semi != std::string::npos) fname = fname.substr(0, semi);
+            if (fname == want) {
+                outSize = sz;
+                return lba;
+            }
+            off += len;
+        }
+    }
+    return 0;
+}
+std::vector<uint8_t> PS2Cdvd::readFileByName(const std::string& name) {
+    uint32_t sz = 0;
+    uint32_t lba = findFileLba(name, sz);
+    if (lba == 0 || sz == 0) return {};
+    std::vector<uint8_t> data(sz);
+    uint32_t sectors = (sz + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    uint8_t sector[SECTOR_SIZE];
+    for (uint32_t s = 0; s < sectors; s++) {
+        if (!readSector(lba + s, sector)) break;
+        size_t copy = std::min<size_t>(SECTOR_SIZE, sz - (size_t)s * SECTOR_SIZE);
+        memcpy(data.data() + (size_t)s * SECTOR_SIZE, sector, copy);
+    }
+    return data;
+}
+std::string PS2Cdvd::getSystemCnf() {
+    std::vector<uint8_t> data = readFileByName("SYSTEM.CNF");
+    if (data.empty()) return "";
+    return std::string((char*)data.data(), data.size());
+}
+std::string PS2Cdvd::getBootElf() {
+    std::string cnf = getSystemCnf();
+    if (cnf.empty()) return "";
+    const char* key = "BOOT2";
+    size_t pos = cnf.find(key);
+    if (pos == std::string::npos) return "";
+    size_t eq = cnf.find('=', pos);
+    if (eq == std::string::npos) return "";
+    size_t start = eq + 1;
+    while (start < cnf.size() && (cnf[start] == ' ' || cnf[start] == '\t')) start++;
+    size_t end = cnf.find_first_of("\r\n", start);
+    std::string boot = cnf.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    while (!boot.empty() && (boot.back() == ' ' || boot.back() == '\t' || boot.back() == '\r')) boot.pop_back();
+    if (boot.rfind("cdrom0:\\", 0) == 0) boot = boot.substr(8);
+    return boot;
+}
+std::vector<std::string> PS2Cdvd::listRootFiles() {
+    std::vector<std::string> out;
+    uint8_t sector[SECTOR_SIZE];
+    if (!readSector(16, sector)) return out;
+    uint32_t rootLba = 0;
+    uint32_t rootSize = 0;
+    memcpy(&rootLba, sector + 156 + 2, 4);
+    memcpy(&rootSize, sector + 156 + 10, 4);
+    uint32_t sectors = (rootSize + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    for (uint32_t s = 0; s < sectors; s++) {
+        if (!readSector(rootLba + s, sector)) break;
+        uint32_t off = 0;
+        while (off < SECTOR_SIZE) {
+            uint8_t len = sector[off];
+            if (len == 0) break;
+            uint8_t nameLen = sector[off + 32];
+            if (nameLen > 0 && nameLen < 64) {
+                std::string fname((char*)(sector + off + 33), nameLen);
+                size_t semi = fname.find(';');
+                if (semi != std::string::npos) fname = fname.substr(0, semi);
+                if (fname != "." && fname != "..") out.push_back(fname);
+            }
+            off += len;
+        }
+    }
+    return out;
+}
