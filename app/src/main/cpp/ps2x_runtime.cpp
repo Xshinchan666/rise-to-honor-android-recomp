@@ -4,10 +4,12 @@
 #include <string>
 #include <dirent.h>
 #include <android/log.h>
+#include "ps2_vm.h"
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 static const char* kGameDir = "/storage/emulated/0/RiseToHonor";
 static std::string gCheats;
+static PS2VM gVm;
 static std::string findFileWithSuffix(const std::string& dir, const char* suffix) {
     DIR* d = opendir(dir.c_str());
     if (!d) return "";
@@ -35,13 +37,6 @@ static std::string resolvePath(const char* envName, const char* suffix) {
     }
     return findFileWithSuffix(kGameDir, suffix);
 }
-static bool cheatEnabled(const char* name) {
-    if (gCheats.empty()) {
-        const char* envCheats = getenv("RISE_CHEATS");
-        if (envCheats != nullptr) gCheats = envCheats;
-    }
-    return gCheats.find(name) != std::string::npos;
-}
 extern "C" JNIEXPORT jstring JNICALL Java_com_rise_honor_MainActivity_nativeInit(JNIEnv* env, jobject thiz) {
     std::string isoPath = resolvePath("RISE_ISO_PATH", ".iso");
     std::string biosPath = resolvePath("RISE_BIOS_PATH", ".bin");
@@ -55,18 +50,26 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rise_honor_MainActivity_nativeInit
     LOGI("RISE_ISO_PATH=%s", isoPath.c_str());
     LOGI("RISE_BIOS_PATH=%s", biosPath.c_str());
     LOGI("RISE_CHEATS=%s", gCheats.c_str());
-    LOGI("Cheats: god=%d health=%d chi=%d onehit=%d unlock=%d", cheatEnabled("god"), cheatEnabled("health"), cheatEnabled("chi"), cheatEnabled("onehit"), cheatEnabled("unlock"));
-    std::string info = "Native ps2xRuntime: ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats;
+    std::string vmStatus;
+    if (!isoPath.empty()) {
+        vmStatus = gVm.boot(isoPath, biosPath, gCheats);
+    } else {
+        vmStatus = "VM dari nol: menunggu ISO di /storage/emulated/0/RiseToHonor";
+    }
+    std::string info = "Native ps2xRuntime (dari nol): ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats + "\n" + vmStatus;
     return env->NewStringUTF(info.c_str());
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rise_honor_MainActivity_nativeButton(JNIEnv* env, jobject thiz, jstring code) {
     const char* c = env->GetStringUTFChars(code, nullptr);
-    LOGI("Button pressed: %s", c == nullptr ? "" : c);
+    std::string s = c == nullptr ? "" : c;
+    LOGI("Button pressed: %s", s.c_str());
+    gVm.pressButton(s);
     env->ReleaseStringUTFChars(code, c);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rise_honor_MainActivity_nativeCheat(JNIEnv* env, jobject thiz, jstring cheats) {
     const char* c = env->GetStringUTFChars(cheats, nullptr);
     gCheats = c == nullptr ? "" : c;
     LOGI("Cheats updated: %s", gCheats.c_str());
+    gVm.applyCheat(gCheats);
     env->ReleaseStringUTFChars(cheats, c);
 }
