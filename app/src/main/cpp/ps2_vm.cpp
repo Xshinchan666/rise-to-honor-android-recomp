@@ -20,22 +20,37 @@ void PS2VM::pressButton(const std::string& code) {
 }
 std::string PS2VM::getStatus() const { return status; }
 const std::vector<uint32_t>& PS2VM::getFramebuffer() const { return gs.framebuffer(); }
+void PS2VM::generateAudio(int16_t* out, int count) { spu.generateSamples(out, count); }
 std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath, const std::string& cheats) {
     cheatList = cheats;
     if (isoPath.empty()) {
         status = "VM FINAL: tidak ada ISO";
         return status;
     }
-    bool biosLoaded = false;
-    if (!biosPath.empty()) biosLoaded = mem.loadBios(biosPath);
-    LOGI("VM FINAL boot: ISO=%s BIOS=%s biosLoaded=%d cheats=%s", isoPath.c_str(), biosPath.c_str(), biosLoaded ? 1 : 0, cheats.c_str());
-    if (!biosLoaded) LOGI("VM FINAL: BIOS file tidak dipakai, memakai HLE BIOS bawaan");
+    bool biosLoaded = bios.load(biosPath);
+    if (!biosLoaded) {
+        LOGI("VM FINAL: BIOS file tidak ditemukan, memakai HLE BIOS bawaan");
+    }
+    LOGI("VM FINAL boot: ISO=%s BIOS=%s biosValid=%d biosVersion=%s cheats=%s", isoPath.c_str(), biosPath.c_str(), bios.isValid() ? 1 : 0, bios.getVersion().c_str(), cheats.c_str());
+    if (!biosLoaded) biosLoaded = mem.loadBios(biosPath);
     dma.reset();
     spu.reset();
+    sif.reset();
+    sif.bind("sio2man", 0x80000001);
+    sif.bind("padman", 0x80000002);
+    sif.bind("cdvdman", 0x80000003);
+    sif.bind("spu2man", 0x80000004);
+    sif.bind("mcman", 0x80000005);
     gs.clear(0xFF111111);
     std::vector<std::string> drvList = driver.listDrivers();
     std::string drvPath = driver.pickDriverForGpu("");
     if (!drvPath.empty()) driver.loadDriver(drvPath);
+    if (!cdvd.open(isoPath)) {
+        status = "VM FINAL: gagal membuka CDVD/ISO";
+        return status;
+    }
+    std::string bootElf = cdvd.getBootElf();
+    LOGI("CDVD: SYSTEM.CNF boot=%s sektor=%u", bootElf.c_str(), cdvd.getTotalSectors());
     if (!iso.open(isoPath)) {
         status = "VM FINAL: gagal membuka ISO";
         return status;
@@ -46,7 +61,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         return status;
     }
     applyCheatsToMemory();
-    ee.reset(entry);
+    ee.reset(bios.isLoaded() && bios.isValid() ? bios.getEntry() : entry);
     iop.reset(0x1FC00000);
     vu0.reset();
     vu1.reset();
@@ -58,6 +73,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         if ((ran % 100) == 0) {
             vu0.run(10);
             vu1.run(10);
+            sif.tick();
         }
         if ((ran % 1000) == 0) {
             dma.tick();
@@ -71,8 +87,8 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     GSVertex v3{320, 360, 0xFF0000FF};
     gs.drawTriangle(v1, v2, v3);
     gs.drawRect(40, 400, 560, 8, 0xFFFFFFFF);
-    char buf[768];
-    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF dimuat entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick, PAD 0x%04X, Driver %s, BIOS %s", entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), pad.getButtons(), drvPath.c_str(), biosLoaded ? "file" : "HLE");
+    char buf[1024];
+    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
     status = buf;
     LOGI("%s", status.c_str());
     return status;
