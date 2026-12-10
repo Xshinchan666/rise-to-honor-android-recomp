@@ -18,6 +18,7 @@ public:
     void tick();
     uint64_t getTicks() const;
     void generateSamples(int16_t* out, int count);
+    void setReverb(bool on, uint16_t depth);
     int getActiveVoices() const;
 private:
     std::vector<uint8_t> spuRam;
@@ -42,5 +43,9 @@ private:
     uint8_t adsrPhase[24];
     double adsrLevel[24];
     int16_t curSample[24];
+    bool reverbOn = false;
+    uint16_t reverbDepth = 0;
+    std::vector<int16_t> reverbBuf;
+    size_t reverbPos = 0;
     int16_t decodeVagSample(int voice);
 };

@@ -4,7 +4,7 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2SPU::PS2SPU() : spuRam(SPU_RAM_SIZE, 0), keyOnMask(0), ticks(0), phase(0) {
+PS2SPU::PS2SPU() : spuRam(SPU_RAM_SIZE, 0), keyOnMask(0), ticks(0), phase(0), reverbBuf(4410, 0) {
     for (int i = 0; i < 24; i++) {
         voiceAddr[i] = 0; voicePos[i] = 0;
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
@@ -21,6 +21,10 @@ void PS2SPU::reset() {
     keyOnMask = 0;
     ticks = 0;
     phase = 0;
+    reverbOn = false;
+    reverbDepth = 0;
+    reverbPos = 0;
+    for (size_t i = 0; i < reverbBuf.size(); i++) reverbBuf[i] = 0;
     for (int i = 0; i < 24; i++) {
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
         voiceAdpcm[i] = true; vagEnd[i] = false;
@@ -105,6 +109,11 @@ void PS2SPU::setPitch(int voice, uint16_t pitch) {
     voicePitch[voice] = pitch;
     LOGI("SPU voice %d pitch=0x%X (rate %.3f)", voice, pitch, pitch / 4096.0);
 }
+void PS2SPU::setReverb(bool on, uint16_t depth) {
+    reverbOn = on;
+    reverbDepth = depth;
+    LOGI("SPU reverb %s depth=%u", on ? "nyala" : "mati", depth);
+}
 void PS2SPU::setAdsr(int voice, uint16_t adsr1, uint16_t adsr2) {
     if (voice < 0 || voice >= 24) return;
     adsr1Reg[voice] = adsr1;
@@ -166,6 +175,12 @@ void PS2SPU::generateSamples(int16_t* out, int count) {
             s = 12000.0 * sin(phase);
             phase += 2.0 * 3.141592653589793 * 440.0 / SAMPLE_RATE;
             if (phase > 2.0 * 3.141592653589793) phase -= 2.0 * 3.141592653589793;
+        }
+        if (reverbOn) {
+            int32_t wet = reverbBuf[reverbPos];
+            s += wet * reverbDepth / 256.0;
+            reverbBuf[reverbPos] = (int16_t)(s * 0.3 + wet * 0.5);
+            reverbPos = (reverbPos + 1) % reverbBuf.size();
         }
         if (s > 32767) s = 32767;
         if (s < -32768) s = -32768;
