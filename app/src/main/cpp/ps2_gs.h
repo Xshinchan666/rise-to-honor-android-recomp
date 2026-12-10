@@ -28,6 +28,10 @@ public:
     void setClamp(int which, uint64_t v);
     void setTex1(int which, uint64_t v);
     void setFrame(int which, uint64_t v);
+    void setDispfb1(uint32_t v);
+    void setDispfb2(uint32_t v);
+    uint32_t getDispfb1() const;
+    uint32_t getDispfb2() const;
     void setZbuf(int which, uint64_t v);
     void setXYOffset(int which, uint64_t v);
     void setScissor(int which, uint64_t v);
@@ -53,6 +57,8 @@ public:
 private:
     std::vector<uint32_t> fb;
     std::vector<uint32_t> fbBack;
+    uint32_t dispfb1 = 0;
+    uint32_t dispfb2 = 0;
     std::vector<uint32_t> zb;
     int zTest = 1;
     int scX0 = 0, scY0 = 0, scX1 = 639, scY1 = 447;

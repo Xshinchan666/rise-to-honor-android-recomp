@@ -9,7 +9,12 @@
 PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), fbBack(WIDTH * HEIGHT, 0), zb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
 void PS2GS::flip() {
     fb.swap(fbBack);
-    LOGI("GS flip: buffer depan/belakang ditukar");
+    LOGI("GS flip: buffer depan/belakang ditukar, DISPFB1 fbp=%u fbw=%u", dispfb1 & 0x1FFu, (dispfb1 >> 9) & 0x3Fu);
+}
+void PS2GS::setDispfb1(uint32_t v) { dispfb1 = v; }
+void PS2GS::setDispfb2(uint32_t v) { dispfb2 = v; }
+uint32_t PS2GS::getDispfb1() const { return dispfb1; }
+uint32_t PS2GS::getDispfb2() const { return dispfb2; }
 }
 void PS2GS::clear(uint32_t color) {
     for (size_t i = 0; i < fbBack.size(); i++) { fbBack[i] = color; zb[i] = 0; }
