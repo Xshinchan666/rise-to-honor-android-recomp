@@ -26,6 +26,7 @@ void PS2VM::feedGifPacket(const uint8_t* data, size_t size) {
 }
 void PS2VM::runFrame() {
     if (ee.isHalted()) return;
+    gs.clear(0xFF111111);
     uint64_t ran = 0;
     uint64_t maxSteps = 50000;
     while (ran < maxSteps && !ee.isHalted()) {
@@ -41,6 +42,10 @@ void PS2VM::runFrame() {
             spu.tick();
         }
         ran++;
+    }
+    while (dma.hasGifPacket()) {
+        std::vector<uint8_t> pkt = dma.takeGifPacket();
+        feedGifPacket(pkt.data(), pkt.size());
     }
     Vec4 a = vu1.getVf(1);
     Vec4 b = vu1.getVf(2);
@@ -84,6 +89,11 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     sif.bind("cdvdman", 0x80000003);
     sif.bind("spu2man", 0x80000004);
     sif.bind("mcman", 0x80000005);
+    iop.loadModule("sio2man");
+    iop.loadModule("padman");
+    iop.loadModule("cdvdman");
+    iop.loadModule("spu2man");
+    iop.loadModule("mcman");
     gs.clear(0xFF111111);
     std::vector<std::string> drvList = driver.listDrivers();
     std::string drvPath = driver.pickDriverForGpu("");

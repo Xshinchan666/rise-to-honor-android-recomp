@@ -12,6 +12,27 @@ void PS2IOP::reset(uint32_t entry) {
     steps = 0;
     halted = false;
     regs[29] = 0x001FFFF0;
+    modules.clear();
+}
+
+bool PS2IOP::loadModule(const std::string& name) {
+    for (const auto& m : modules) {
+        if (m == name) return true;
+    }
+    modules.push_back(name);
+    LOGI("IOP modul dimuat: %s", name.c_str());
+    return true;
+}
+
+uint32_t PS2IOP::getModuleCount() const { return (uint32_t)modules.size(); }
+
+std::string PS2IOP::getLoadedModules() const {
+    std::string out;
+    for (size_t i = 0; i < modules.size(); i++) {
+        if (i > 0) out += ",";
+        out += modules[i];
+    }
+    return out;
 }
 void PS2IOP::writeReg(int i, uint32_t v) {
     if (i != 0) regs[i] = v;

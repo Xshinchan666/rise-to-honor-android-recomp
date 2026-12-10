@@ -8,6 +8,20 @@ PS2DMA::PS2DMA(PS2Memory& m) : mem(m), transferred(0) {
 void PS2DMA::reset() {
     for (int i = 0; i < 10; i++) channels[i] = DmaChannel();
     transferred = 0;
+    gifQueue.clear();
+}
+
+void PS2DMA::queueGifPacket(const std::vector<uint8_t>& data) {
+    if (!data.empty()) gifQueue.push_back(data);
+}
+
+bool PS2DMA::hasGifPacket() const { return !gifQueue.empty(); }
+
+std::vector<uint8_t> PS2DMA::takeGifPacket() {
+    if (gifQueue.empty()) return {};
+    std::vector<uint8_t> pkt = gifQueue.front();
+    gifQueue.erase(gifQueue.begin());
+    return pkt;
 }
 void PS2DMA::startChannel(int ch, uint32_t madr, uint32_t bcr) {
     if (ch < 0 || ch >= 10) return;
@@ -25,6 +39,12 @@ void PS2DMA::tick() {
         if (total > 0 && total < 1024 * 1024) {
             transferred += total;
             channels[i].transferred += total;
+            if (i == 2) {
+                std::vector<uint8_t> pkt(total);
+                mem.readBlock(channels[i].madr, pkt.data(), total);
+                gifQueue.push_back(pkt);
+                LOGI("DMA ch2 GIF: %u byte dari 0x%08X", total, channels[i].madr);
+            }
         }
         channels[i].chcr &= ~0x01000000;
     }

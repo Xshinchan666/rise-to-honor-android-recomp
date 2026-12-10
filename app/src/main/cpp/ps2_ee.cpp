@@ -63,7 +63,7 @@ void PS2EE::step() {
             case 0x07: writeReg(rd, (int32_t)regs[rt] >> (regs[rs] & 0x1F)); break;
             case 0x08: nextPc = regs[rs]; break;
             case 0x09: writeReg(rd, curPc + 8); nextPc = regs[rs]; break;
-            case 0x0C: LOGI("EE syscall %u", regs[4]); break;
+            case 0x0C: LOGI("EE syscall %u", regs[4]); writeReg(2, 0); break;
             case 0x0D: halted = true; break;
             case 0x10: writeReg(rd, hi); break;
             case 0x11: hi = regs[rs]; break;
