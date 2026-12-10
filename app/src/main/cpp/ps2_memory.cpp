@@ -1,7 +1,7 @@
 #include "ps2_memory.h"
 #include <cstring>
 #include <cstdio>
-PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), vif0(VIF0_SIZE / 4, 0), vif1(VIF1_SIZE / 4, 0), dmac(DMAC_SIZE / 4, 0), intc(INTC_SIZE / 4, 0), gs(GS_SIZE / 4, 0), sio2(SIO2_SIZE / 4, 0), spu(SPU_SIZE / 4, 0), cdvd(CDVD_SIZE / 4, 0), eeTimer(EE_TIMER_SIZE / 4, 0) {}
+PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), vif0(VIF0_SIZE / 4, 0), vif1(VIF1_SIZE / 4, 0), dmac(DMAC_SIZE / 4, 0), intc(INTC_SIZE / 4, 0), gs(GS_SIZE / 4, 0), sio2(SIO2_SIZE / 4, 0), spu(SPU_SIZE / 4, 0), cdvd(CDVD_SIZE / 4, 0), eeTimer(EE_TIMER_SIZE / 4, 0), iopTimer(IOP_TIMER_SIZE / 4, 0) {}
 uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     ok = true;
     uint32_t phys;
@@ -20,6 +20,7 @@ uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     if (addr >= SPU_BASE && addr < SPU_BASE + SPU_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(spu.data()) + (addr - SPU_BASE));
     if (addr >= CDVD_BASE && addr < CDVD_BASE + CDVD_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(cdvd.data()) + (addr - CDVD_BASE));
     if (addr >= EE_TIMER_BASE && addr < EE_TIMER_BASE + EE_TIMER_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(eeTimer.data()) + (addr - EE_TIMER_BASE));
+    if (addr >= IOP_TIMER_BASE && addr < IOP_TIMER_BASE + IOP_TIMER_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(iopTimer.data()) + (addr - IOP_TIMER_BASE));
     ok = false;
     return nullptr;
 }

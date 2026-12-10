@@ -26,6 +26,8 @@ public:
     static constexpr uint32_t CDVD_SIZE = 0x100;
     static constexpr uint32_t EE_TIMER_BASE = 0x10000000;
     static constexpr uint32_t EE_TIMER_SIZE = 0x40;
+    static constexpr uint32_t IOP_TIMER_BASE = 0x1F801100;
+    static constexpr uint32_t IOP_TIMER_SIZE = 0x40;
     static constexpr uint32_t GS_DISPFB1 = 0x70;
     static constexpr uint32_t GS_DISPFB2 = 0x90;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
@@ -55,5 +57,6 @@ private:
     std::vector<uint32_t> spu;
     std::vector<uint32_t> cdvd;
     std::vector<uint32_t> eeTimer;
+    std::vector<uint32_t> iopTimer;
     uint8_t* translate(uint32_t addr, bool& ok) const;
 };
