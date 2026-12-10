@@ -36,7 +36,9 @@ public class MainActivity extends Activity {
     public native void nativeButton(String code);
     public native void nativeCheat(String cheats);
     public native int[] nativeGetFrame();
+    public native short[] nativeGetAudioSamples(int count);
     private GameView gameView;
+    private SpuPlayer spuPlayer;
     private String getCheats() {
         StringBuilder sb = new StringBuilder();
         if (chkGod.isChecked()) sb.append("god,");
@@ -76,6 +78,7 @@ public class MainActivity extends Activity {
         gameView.setVisibility(View.GONE);
         addContentView(gameView, new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         gamePad.bringToFront();
+        spuPlayer = new SpuPlayer(this);
         openSettingsBtn.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 if (!Environment.isExternalStorageManager()) {
@@ -148,6 +151,7 @@ public class MainActivity extends Activity {
             isPlaying = false;
             gamePad.setVisibility(View.GONE);
             if (gameView != null) { gameView.stop(); gameView.setVisibility(View.GONE); }
+            if (spuPlayer != null) spuPlayer.stop();
             settingsScroll.setVisibility(View.VISIBLE);
             openSettingsBtn.setVisibility(View.VISIBLE);
             message = "Game belum siap. Periksa isi folder:\n" + GAME_DIR + "\nISO ditemukan: " + isoPath + "\nBIOS ditemukan: " + biosPath;
@@ -170,10 +174,12 @@ public class MainActivity extends Activity {
                 gamePad.setVisibility(View.VISIBLE);
                 settingsScroll.setVisibility(View.GONE);
                 if (gameView != null) { gameView.setVisibility(View.VISIBLE); gameView.start(); }
+                if (spuPlayer != null) spuPlayer.start();
             } else {
                 gamePad.setVisibility(View.GONE);
                 settingsScroll.setVisibility(View.VISIBLE);
                 if (gameView != null) { gameView.stop(); gameView.setVisibility(View.GONE); }
+                if (spuPlayer != null) spuPlayer.stop();
             }
             openSettingsBtn.setVisibility(View.GONE);
             message = "ISO ditemukan: " + isoPath + "\nBIOS ditemukan: " + biosPath + "\n" + vmInfo;
