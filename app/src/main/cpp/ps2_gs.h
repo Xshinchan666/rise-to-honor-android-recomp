@@ -47,6 +47,10 @@ public:
     void setScanmsk(uint64_t v);
     uint32_t getScanmsk() const;
     void setPrimFlags(uint64_t v);
+    bool getPrimIip() const;
+    bool getPrimTme() const;
+    bool getPrimFge() const;
+    bool getPrimAbe() const;
     uint64_t getTex0(int which) const;
     void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
     void setBitbltbuf(uint64_t v);

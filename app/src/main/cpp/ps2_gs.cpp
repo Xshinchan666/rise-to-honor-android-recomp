@@ -247,6 +247,10 @@ void PS2GS::setPrimFlags(uint64_t v) {
     primFge = (v >> 5) & 0x1;
     primAbe = (v >> 6) & 0x1;
 }
+bool PS2GS::getPrimIip() const { return primIip; }
+bool PS2GS::getPrimTme() const { return primTme; }
+bool PS2GS::getPrimFge() const { return primFge; }
+bool PS2GS::getPrimAbe() const { return primAbe; }
 void PS2GS::setTex0(int which, uint64_t v) {
     if (which == 1) tex0_1 = v; else tex0_2 = v;
     uint32_t tbp = (uint32_t)(v & 0x3FFF);
