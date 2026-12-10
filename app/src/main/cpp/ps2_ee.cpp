@@ -94,6 +94,13 @@ void PS2EE::setD(int i, double v) {
     fpr[p] = bitsToFloat((uint32_t)(bits & 0xFFFFFFFFu));
     fpr[p + 1] = bitsToFloat((uint32_t)(bits >> 32));
 }
+void PS2EE::triggerException(uint32_t excCode, uint32_t epc) {
+    cop0[14] = epc;
+    cop0[13] = (cop0[13] & ~0x7Cu) | ((excCode & 0x1F) << 2);
+    cop0[12] |= 0x2;
+    nextPc = 0x80000180;
+}
+uint32_t PS2EE::getLastSyscall() const { return lastSyscall; }
 void PS2EE::step() {
     if (halted) return;
     uint32_t instr = mem.read32(pc);
@@ -128,7 +135,7 @@ void PS2EE::step() {
             case 0x33: if (regs[rs] < regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TLTU pc=0x%08X", curPc); } break;
             case 0x34: if (regs[rs] == regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TEQ pc=0x%08X", curPc); } break;
             case 0x36: if (regs[rs] != regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TNE pc=0x%08X", curPc); } break;
-            case 0x0C: LOGI("EE syscall %u", regs[4]); writeReg(2, 0); break;
+            case 0x0C: lastSyscall = (instr >> 6) & 0xFFFFF; triggerException(8, curPc); LOGI("EE syscall code=0x%05X a0=%u -> exception 0x80000180", lastSyscall, regs[4]); break;
             case 0x0D: halted = true; break;
             case 0x10: writeReg(rd, hi); break;
             case 0x11: hi = regs[rs]; break;
@@ -180,7 +187,7 @@ void PS2EE::step() {
         if (rs == 0x00) writeReg(rt, cop0[rd]);
         else if (rs == 0x04) cop0[rd] = regs[rt];
         else if (rs == 0x10) {
-            if (funct == 0x18) nextPc = cop0[14];
+            if (funct == 0x18) { nextPc = cop0[14]; cop0[12] &= ~0x2u; }
             else if (funct == 0x01) tlbRead(cop0[0] & 0x3F);
             else if (funct == 0x02) tlbWrite(cop0[0] & 0x3F);
             else if (funct == 0x06) {

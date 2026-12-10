@@ -10,6 +10,8 @@ public:
     uint32_t getPc() const;
     void setPc(uint32_t pc);
     void triggerInterrupt(uint32_t cause);
+    void triggerException(uint32_t excCode, uint32_t epc);
+    uint32_t getLastSyscall() const;
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
     uint64_t getSteps() const;
@@ -27,6 +29,7 @@ private:
     void setD(int i, double v);
     uint32_t hi;
     uint32_t lo;
+    uint32_t lastSyscall = 0;
     struct TlbEntry { uint32_t hi = 0, lo0 = 0, lo1 = 0, mask = 0; };
     TlbEntry tlb[48];
     void tlbWrite(uint32_t idx);
