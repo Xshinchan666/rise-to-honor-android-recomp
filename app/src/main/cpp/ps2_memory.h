@@ -7,7 +7,7 @@ public:
     static constexpr uint32_t RAM_SIZE = 32 * 1024 * 1024;
     static constexpr uint32_t RAM_BASE = 0x00000000;
     static constexpr uint32_t BIOS_BASE = 0x1FC00000;
-    static constexpr uint32_t BIOS_SIZE = 512 * 1024;
+    static constexpr uint32_t BIOS_SIZE = 4 * 1024 * 1024;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
     static constexpr uint32_t SCRATCH_SIZE = 16 * 1024;
     PS2Memory();
