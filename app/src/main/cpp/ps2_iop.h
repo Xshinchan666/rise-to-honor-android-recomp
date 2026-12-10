@@ -12,6 +12,8 @@ public:
     uint64_t getSteps() const;
     bool isHalted() const;
     bool loadModule(const std::string& name);
+    int32_t callModule(const std::string& name, uint32_t funcNo);
+    bool isModuleLoaded(const std::string& name) const;
     uint32_t getModuleCount() const;
     std::string getLoadedModules() const;
 private:

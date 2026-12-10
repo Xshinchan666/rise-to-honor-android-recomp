@@ -26,6 +26,34 @@ bool PS2IOP::loadModule(const std::string& name) {
 
 uint32_t PS2IOP::getModuleCount() const { return (uint32_t)modules.size(); }
 
+bool PS2IOP::isModuleLoaded(const std::string& name) const {
+    for (const auto& m : modules) {
+        if (m == name) return true;
+    }
+    return false;
+}
+
+int32_t PS2IOP::callModule(const std::string& name, uint32_t funcNo) {
+    if (!isModuleLoaded(name)) {
+        LOGI("IOP panggil modul belum dimuat: %s func=%u", name.c_str(), funcNo);
+        return -1;
+    }
+    if (name == "padman") {
+        if (funcNo == 1) return 0;
+        return 0;
+    }
+    if (name == "cdvdman") {
+        if (funcNo == 1) return 1;
+        return 0;
+    }
+    if (name == "mcman") {
+        if (funcNo == 1) return 0;
+        return 0;
+    }
+    if (name == "sio2man" || name == "spu2man") return 0;
+    return 0;
+}
+
 std::string PS2IOP::getLoadedModules() const {
     std::string out;
     for (size_t i = 0; i < modules.size(); i++) {
@@ -61,7 +89,7 @@ void PS2IOP::step() {
             case 0x03: writeReg(rd, (int32_t)regs[rt] >> ((instr >> 6) & 0x1F)); break;
             case 0x08: nextPc = regs[rs]; break;
             case 0x09: writeReg(rd, curPc + 8); nextPc = regs[rs]; break;
-            case 0x0C: LOGI("IOP syscall %u", regs[4]); break;
+            case 0x0C: LOGI("IOP syscall %u", regs[4]); writeReg(2, 0); break;
             case 0x0D: halted = true; break;
             case 0x20: writeReg(rd, regs[rs] + regs[rt]); break;
             case 0x21: writeReg(rd, regs[rs] + regs[rt]); break;

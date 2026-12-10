@@ -13,6 +13,7 @@
 #include "ps2_cdvd.h"
 #include "ps2_sif.h"
 #include "ps2_gif.h"
+#include "ps2_memcard.h"
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -43,6 +44,7 @@ private:
     PS2Cdvd cdvd;
     PS2Sif sif;
     PS2Gif gif;
+    PS2Memcard memcard;
     std::string status;
     std::string cheatList;
     void applyCheatsToMemory();

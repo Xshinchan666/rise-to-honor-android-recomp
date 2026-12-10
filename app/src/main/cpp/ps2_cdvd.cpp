@@ -35,6 +35,19 @@ bool PS2Cdvd::readSector(uint32_t lba, uint8_t* out) {
     fclose(f);
     return n == SECTOR_SIZE;
 }
+std::vector<uint8_t> PS2Cdvd::readSectors(uint32_t lba, uint32_t count) {
+    std::vector<uint8_t> out;
+    if (!opened || count == 0 || count > 256) return out;
+    out.resize((size_t)count * SECTOR_SIZE);
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) { out.clear(); return out; }
+    fseek(f, (long)lba * SECTOR_SIZE, SEEK_SET);
+    size_t n = fread(out.data(), 1, out.size(), f);
+    fclose(f);
+    out.resize(n);
+    LOGI("CDVD baca %u sektor dari LBA %u (%zu byte)", count, lba, n);
+    return out;
+}
 uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
     uint8_t sector[SECTOR_SIZE];
     if (!readSector(16, sector)) return 0;

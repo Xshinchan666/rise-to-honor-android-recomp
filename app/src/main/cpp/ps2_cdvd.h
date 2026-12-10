@@ -8,6 +8,7 @@ public:
     bool open(const std::string& path);
     bool isOpen() const;
     bool readSector(uint32_t lba, uint8_t* out);
+    std::vector<uint8_t> readSectors(uint32_t lba, uint32_t count);
     std::string getSystemCnf();
     std::string getBootElf();
     std::vector<uint8_t> readFile(const std::string& name);

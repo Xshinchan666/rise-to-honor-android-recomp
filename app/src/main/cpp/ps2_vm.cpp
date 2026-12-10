@@ -108,14 +108,23 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     iop.loadModule("cdvdman");
     iop.loadModule("spu2man");
     iop.loadModule("mcman");
+    LOGI("IOP panggil padman=%d cdvdman=%d mcman=%d", iop.callModule("padman", 1), iop.callModule("cdvdman", 1), iop.callModule("mcman", 1));
     gs.clear(0xFF111111);
     std::vector<std::string> drvList = driver.listDrivers();
     std::string drvPath = driver.pickDriverForGpu("");
     if (!drvPath.empty()) driver.loadDriver(drvPath);
+    size_t slash = isoPath.find_last_of('/');
+    std::string gameDir = slash == std::string::npos ? "" : isoPath.substr(0, slash);
+    if (!gameDir.empty()) {
+        memcard.open(gameDir + "/memcard.ps2");
+        LOGI("Memcard: %s diformat=%d", memcard.getPath().c_str(), memcard.isFormatted() ? 1 : 0);
+    }
     if (!cdvd.open(isoPath)) {
         status = "VM FINAL: gagal membuka CDVD/ISO";
         return status;
     }
+    std::vector<uint8_t> pvd = cdvd.readSectors(16, 1);
+    if (!pvd.empty()) LOGI("CDVD PVD terbaca %zu byte", pvd.size());
     std::string bootElf = cdvd.getBootElf();
     LOGI("CDVD: SYSTEM.CNF boot=%s sektor=%u", bootElf.c_str(), cdvd.getTotalSectors());
     if (!bootElf.empty()) {
@@ -170,7 +179,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     gs.drawTriangle(v1, v2, v3);
     gs.drawRect(40, 400, 560, 8, 0xFFFFFFFF);
     char buf[1024];
-    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
+    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, MC %s, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), memcard.isOpen() ? "ok" : "-", drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
     status = buf;
     LOGI("%s", status.c_str());
     return status;
