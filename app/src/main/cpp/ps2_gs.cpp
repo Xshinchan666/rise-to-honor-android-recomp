@@ -1,6 +1,7 @@
 #include "ps2_gs.h"
 #include <algorithm>
 #include <cstring>
+#include <cstdlib>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -32,6 +33,59 @@ void PS2GS::drawBootPattern(uint32_t seed) {
             fb[(size_t)y * WIDTH + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
     }
+}
+void PS2GS::drawLine(GSVertex a, GSVertex b) {
+    int dx = abs(b.x - a.x);
+    int dy = -abs(b.y - a.y);
+    int sx = a.x < b.x ? 1 : -1;
+    int sy = a.y < b.y ? 1 : -1;
+    int err = dx + dy;
+    int x = a.x;
+    int y = a.y;
+    int steps = dx - dy + 1;
+    if (steps <= 0) steps = 1;
+    int n = 0;
+    while (true) {
+        float t = steps > 1 ? (float)n / (float)(steps - 1) : 0.0f;
+        uint32_t zz = (uint32_t)(a.z + (b.z - a.z) * t);
+        setPixelZ(x, y, a.color, zz);
+        if (x == b.x && y == b.y) break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x += sx; }
+        if (e2 <= dx) { err += dx; y += sy; }
+        n++;
+        if (n > 2000) break;
+    }
+}
+void PS2GS::drawSprite(GSVertex a, GSVertex b) {
+    int x0 = std::min(a.x, b.x);
+    int x1 = std::max(a.x, b.x);
+    int y0 = std::min(a.y, b.y);
+    int y1 = std::max(a.y, b.y);
+    int w = x1 - x0;
+    int h = y1 - y0;
+    if (w <= 0) w = 1;
+    if (h <= 0) h = 1;
+    for (int y = y0; y <= y1; y++) {
+        for (int x = x0; x <= x1; x++) {
+            float fu = (float)(x - x0) / (float)w;
+            float fv = (float)(y - y0) / (float)h;
+            float uu = a.u + (b.u - a.u) * fu;
+            float vv = a.v + (b.v - a.v) * fv;
+            uint32_t pix = a.color;
+            if (texSet) {
+                uint32_t tex = sampleTex(uu, vv);
+                uint32_t r = ((a.color >> 16) & 0xFF) * ((tex >> 16) & 0xFF) / 255;
+                uint32_t g = ((a.color >> 8) & 0xFF) * ((tex >> 8) & 0xFF) / 255;
+                uint32_t bl = (a.color & 0xFF) * (tex & 0xFF) / 255;
+                pix = 0xFF000000 | (r << 16) | (g << 8) | bl;
+            }
+            setPixelZ(x, y, pix, (uint32_t)a.z);
+        }
+    }
+}
+void PS2GS::drawPoint(GSVertex v) {
+    setPixelZ(v.x, v.y, v.color, (uint32_t)v.z);
 }
 void PS2GS::drawRect(int x, int y, int w, int h, uint32_t color) {
     for (int yy = y; yy < y + h; yy++) {

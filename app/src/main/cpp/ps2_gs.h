@@ -16,6 +16,9 @@ public:
     void clear(uint32_t color);
     void drawBootPattern(uint32_t seed);
     void drawTriangle(GSVertex a, GSVertex b, GSVertex c);
+    void drawLine(GSVertex a, GSVertex b);
+    void drawSprite(GSVertex a, GSVertex b);
+    void drawPoint(GSVertex v);
     void drawRect(int x, int y, int w, int h, uint32_t color);
     void setTex0(int which, uint64_t v);
     void setTex1(int which, uint64_t v);

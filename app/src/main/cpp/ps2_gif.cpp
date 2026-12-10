@@ -99,6 +99,23 @@ void PS2Gif::addVertex(GSVertex v, PS2GS& gs) {
             verts.push_back(a);
             verts.push_back(b);
         }
+    } else if (primType == 3) {
+        if (verts.size() == 2) {
+            gs.drawLine(verts[0], verts[1]);
+            verts.clear();
+        }
+    } else if (primType == 4 || primType == 5) {
+        if (verts.size() >= 2) {
+            gs.drawLine(verts[verts.size() - 2], verts[verts.size() - 1]);
+        }
+    } else if (primType == 6) {
+        if (verts.size() == 2) {
+            gs.drawSprite(verts[0], verts[1]);
+            verts.clear();
+        }
+    } else if (primType == 7) {
+        gs.drawPoint(v);
+        verts.clear();
     }
 }
 void PS2Gif::processPacket(const uint8_t* data, size_t size, PS2GS& gs) {
