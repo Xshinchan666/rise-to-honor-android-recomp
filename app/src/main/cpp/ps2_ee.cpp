@@ -216,7 +216,9 @@ void PS2EE::step() {
         if (rs == 0x00) writeReg(rt, cop0[rd]);
         else if (rs == 0x04) cop0[rd] = regs[rt];
         else if (rs == 0x10) {
-            if (funct == 0x18) { nextPc = cop0[14]; cop0[12] &= ~0x2u; }
+            if (funct == 0x0A) { cop0[12] |= 0x1; LOGI("EE EI: interrupt diaktifkan"); }
+            else if (funct == 0x0B) { cop0[12] &= ~0x1u; LOGI("EE DI: interrupt dimatikan"); }
+            else if (funct == 0x18) { nextPc = cop0[14]; cop0[12] &= ~0x2u; }
             else if (funct == 0x01) tlbRead(cop0[0] & 0x3F);
             else if (funct == 0x02) tlbWrite(cop0[0] & 0x3F);
             else if (funct == 0x06) {
