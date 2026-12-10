@@ -1,5 +1,6 @@
 #include "ps2_ee.h"
 #include <cstring>
+#include <cmath>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -102,6 +103,15 @@ void PS2EE::step() {
             case 0x07: writeReg(rd, (int32_t)regs[rt] >> (regs[rs] & 0x1F)); break;
             case 0x08: nextPc = regs[rs]; break;
             case 0x09: writeReg(rd, curPc + 8); nextPc = regs[rs]; break;
+            case 0x0A: if (regs[rt] == 0) writeReg(rd, regs[rs]); break;
+            case 0x0B: if (regs[rt] != 0) writeReg(rd, regs[rs]); break;
+            case 0x0F: break;
+            case 0x30: if ((int32_t)regs[rs] >= (int32_t)regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TGE pc=0x%08X", curPc); } break;
+            case 0x31: if (regs[rs] >= regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TGEU pc=0x%08X", curPc); } break;
+            case 0x32: if ((int32_t)regs[rs] < (int32_t)regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TLT pc=0x%08X", curPc); } break;
+            case 0x33: if (regs[rs] < regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TLTU pc=0x%08X", curPc); } break;
+            case 0x34: if (regs[rs] == regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TEQ pc=0x%08X", curPc); } break;
+            case 0x36: if (regs[rs] != regs[rt]) { cop0[14] = curPc; cop0[13] = (cop0[13] & ~0x7Cu) | (13 << 2); cop0[12] |= 0x2; nextPc = 0x80000180; LOGI("EE trap TNE pc=0x%08X", curPc); } break;
             case 0x0C: LOGI("EE syscall %u", regs[4]); writeReg(2, 0); break;
             case 0x0D: halted = true; break;
             case 0x10: writeReg(rd, hi); break;
@@ -131,7 +141,7 @@ void PS2EE::step() {
             case 0x3B: writeReg(rd, (int32_t)regs[rt] >> sa); break;
             case 0x3C: writeReg(rd, 0); break;
             case 0x3E: writeReg(rd, 0); break;
-            case 0x3F: writeReg(rd, 0); break;
+            case 0x3F: writeReg(rd, (int32_t)regs[rt] < 0 ? 0xFFFFFFFFu : 0u); break;
             default: break;
         }
         return;
@@ -140,8 +150,12 @@ void PS2EE::step() {
         switch (rt) {
             case 0x00: if ((int32_t)regs[rs] < 0) nextPc = curPc + 4 + (imm << 2); break;
             case 0x01: if ((int32_t)regs[rs] >= 0) nextPc = curPc + 4 + (imm << 2); break;
+            case 0x02: if ((int32_t)regs[rs] < 0) nextPc = curPc + 4 + (imm << 2); else { pc = curPc + 8; nextPc = curPc + 12; } break;
+            case 0x03: if ((int32_t)regs[rs] >= 0) nextPc = curPc + 4 + (imm << 2); else { pc = curPc + 8; nextPc = curPc + 12; } break;
             case 0x10: writeReg(31, curPc + 8); if ((int32_t)regs[rs] < 0) nextPc = curPc + 4 + (imm << 2); break;
             case 0x11: writeReg(31, curPc + 8); if ((int32_t)regs[rs] >= 0) nextPc = curPc + 4 + (imm << 2); break;
+            case 0x12: writeReg(31, curPc + 8); if ((int32_t)regs[rs] < 0) nextPc = curPc + 4 + (imm << 2); else { pc = curPc + 8; nextPc = curPc + 12; } break;
+            case 0x13: writeReg(31, curPc + 8); if ((int32_t)regs[rs] >= 0) nextPc = curPc + 4 + (imm << 2); else { pc = curPc + 8; nextPc = curPc + 12; } break;
             default: break;
         }
         return;
@@ -175,7 +189,12 @@ void PS2EE::step() {
                 case 0x01: fpr[fd] = fpr[fs] - fpr[ft]; break;
                 case 0x02: fpr[fd] = fpr[fs] * fpr[ft]; break;
                 case 0x03: if (fpr[ft] != 0.0f) fpr[fd] = fpr[fs] / fpr[ft]; break;
+                case 0x04: fpr[fd] = sqrtf(fpr[fs]); break;
                 case 0x05: fpr[fd] = fpr[fs] < 0.0f ? -fpr[fs] : fpr[fs]; break;
+                case 0x0C: fpr[fd] = (float)(int32_t)roundf(fpr[fs]); break;
+                case 0x0D: fpr[fd] = (float)(int32_t)truncf(fpr[fs]); break;
+                case 0x0E: fpr[fd] = (float)(int32_t)ceilf(fpr[fs]); break;
+                case 0x0F: fpr[fd] = (float)(int32_t)floorf(fpr[fs]); break;
                 case 0x06: fpr[fd] = fpr[fs]; break;
                 case 0x07: fpr[fd] = -fpr[fs]; break;
                 case 0x20: fpr[fd] = (float)(int32_t)regs[fs]; break;
@@ -219,6 +238,12 @@ void PS2EE::step() {
         case 0x2A: { uint32_t addr = regs[rs] + (uint32_t)imm; uint32_t al = addr & ~3u; int sh = (3 - (int)(addr & 3)) * 8; uint32_t old = mem.read32(al); uint32_t mask = 0xFFFFFFFFu << sh; mem.write32(al, (old & ~mask) | ((regs[rt] >> sh) << sh)); break; }
         case 0x2B: mem.write32(regs[rs] + (uint32_t)imm, regs[rt]); break;
         case 0x2E: { uint32_t addr = regs[rs] + (uint32_t)imm; uint32_t al = addr & ~3u; int sh = (int)(addr & 3) * 8; uint32_t old = mem.read32(al); uint32_t mask = 0xFFFFFFFFu >> sh; mem.write32(al, (old & ~mask) | ((regs[rt] << sh) & ~mask)); break; }
+        case 0x2F: break;
+        case 0x33: break;
+        case 0x1A: writeReg(rt, mem.read32(regs[rs] + (uint32_t)imm)); break;
+        case 0x1B: writeReg(rt, mem.read32(regs[rs] + (uint32_t)imm)); break;
+        case 0x34: writeReg(rt, mem.read32(regs[rs] + (uint32_t)imm)); break;
+        case 0x3C: mem.write32(regs[rs] + (uint32_t)imm, regs[rt]); writeReg(rt, 1); break;
         case 0x37: writeReg(rt, mem.read32(regs[rs] + (uint32_t)imm)); break;
         case 0x3F: mem.write32(regs[rs] + (uint32_t)imm, regs[rt]); break;
         default: break;
