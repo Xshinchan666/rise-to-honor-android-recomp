@@ -31,7 +31,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     if (!biosLoaded) LOGI("VM FINAL: BIOS file tidak dipakai, memakai HLE BIOS bawaan");
     dma.reset();
     spu.reset();
-    gs.clear(0xFF111111);
+    gs.clear(0xFF111111); std::vector<std::string> drvList = driver.listDrivers(); std::string drvPath = driver.pickDriverForGpu(""); if (!drvPath.empty()) driver.loadDriver(drvPath);
     if (!iso.open(isoPath)) {
         status = "VM FINAL: gagal membuka ISO";
         return status;
@@ -57,7 +57,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     }
     gs.drawBootPattern((uint32_t)ee.getPc());
     char buf[640];
-    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF dimuat entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, DMA %llu byte, SPU %llu tick, PAD 0x%04X, BIOS %s", entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), pad.getButtons(), biosLoaded ? "file" : "HLE");
+    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF dimuat entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, DMA %llu byte, SPU %llu tick, PAD 0x%04X, Driver %s, BIOS %s", entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), pad.getButtons(), drvPath.c_str(), biosLoaded ? "file" : "HLE");
     status = buf;
     LOGI("%s", status.c_str());
     return status;
