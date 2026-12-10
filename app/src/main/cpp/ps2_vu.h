@@ -10,6 +10,9 @@ public:
     explicit PS2VU(int unit);
     void reset();
     void loadMicro(const uint8_t* data, size_t size);
+    void loadMicroFromRam(const uint8_t* ram, uint32_t addr, uint32_t words);
+    bool hasMicro() const;
+    uint32_t getMicroAddr() const;
     void step();
     void run(uint32_t cycles);
     uint32_t getPc() const;
@@ -25,4 +28,6 @@ private:
     uint64_t steps;
     bool halted;
     float q;
+    bool microLoaded = false;
+    uint32_t microAddr = 0;
 };

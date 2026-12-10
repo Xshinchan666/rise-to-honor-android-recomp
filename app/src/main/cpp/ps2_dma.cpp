@@ -9,6 +9,8 @@ void PS2DMA::reset() {
     for (int i = 0; i < 10; i++) channels[i] = DmaChannel();
     transferred = 0;
     gifQueue.clear();
+    vifQueue[0].clear();
+    vifQueue[1].clear();
 }
 
 void PS2DMA::queueGifPacket(const std::vector<uint8_t>& data) {
@@ -44,9 +46,24 @@ void PS2DMA::tick() {
                 mem.readBlock(channels[i].madr, pkt.data(), total);
                 gifQueue.push_back(pkt);
                 LOGI("DMA ch2 GIF: %u byte dari 0x%08X", total, channels[i].madr);
+            } else if (i == 0 || i == 1) {
+                std::vector<uint8_t> pkt(total);
+                mem.readBlock(channels[i].madr, pkt.data(), total);
+                vifQueue[i].push_back(pkt);
+                LOGI("DMA ch%d VIF%d: %u byte dari 0x%08X", i, i, total, channels[i].madr);
             }
         }
         channels[i].chcr &= ~0x01000000;
     }
 }
 uint64_t PS2DMA::getTransferred() const { return transferred; }
+bool PS2DMA::hasVifPacket(int unit) const {
+    if (unit < 0 || unit > 1) return false;
+    return !vifQueue[unit].empty();
+}
+std::vector<uint8_t> PS2DMA::takeVifPacket(int unit) {
+    if (unit < 0 || unit > 1 || vifQueue[unit].empty()) return {};
+    std::vector<uint8_t> pkt = vifQueue[unit].front();
+    vifQueue[unit].erase(vifQueue[unit].begin());
+    return pkt;
+}

@@ -1,7 +1,7 @@
 #include "ps2_memory.h"
 #include <cstring>
 #include <cstdio>
-PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), dmac(DMAC_SIZE / 4, 0), intc(INTC_SIZE / 4, 0) {}
+PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), vif0(VIF0_SIZE / 4, 0), vif1(VIF1_SIZE / 4, 0), dmac(DMAC_SIZE / 4, 0), intc(INTC_SIZE / 4, 0) {}
 uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     ok = true;
     uint32_t phys;
@@ -11,6 +11,8 @@ uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     if (phys < RAM_SIZE) return const_cast<uint8_t*>(ram.data() + phys);
     if (phys >= BIOS_BASE && phys < BIOS_BASE + BIOS_SIZE) return const_cast<uint8_t*>(bios.data() + (phys - BIOS_BASE));
     if (addr >= SCRATCH_BASE && addr < SCRATCH_BASE + SCRATCH_SIZE) return const_cast<uint8_t*>(scratch.data() + (addr - SCRATCH_BASE));
+    if (addr >= VIF0_BASE && addr < VIF0_BASE + VIF0_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(vif0.data()) + (addr - VIF0_BASE));
+    if (addr >= VIF1_BASE && addr < VIF1_BASE + VIF1_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(vif1.data()) + (addr - VIF1_BASE));
     if (addr >= DMAC_BASE && addr < DMAC_BASE + DMAC_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(dmac.data()) + (addr - DMAC_BASE));
     if (addr >= INTC_BASE && addr < INTC_BASE + INTC_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(intc.data()) + (addr - INTC_BASE));
     ok = false;

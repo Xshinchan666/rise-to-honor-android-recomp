@@ -10,6 +10,10 @@ public:
     static constexpr uint32_t BIOS_SIZE = 4 * 1024 * 1024;
     static constexpr uint32_t INTC_BASE = 0x1000F000;
     static constexpr uint32_t INTC_SIZE = 0x200;
+    static constexpr uint32_t VIF0_BASE = 0x10003000;
+    static constexpr uint32_t VIF0_SIZE = 0x800;
+    static constexpr uint32_t VIF1_BASE = 0x10003800;
+    static constexpr uint32_t VIF1_SIZE = 0x800;
     static constexpr uint32_t DMAC_BASE = 0x10008000;
     static constexpr uint32_t DMAC_SIZE = 0x400;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
@@ -30,6 +34,8 @@ private:
     std::vector<uint8_t> ram;
     std::vector<uint8_t> bios;
     std::vector<uint8_t> scratch;
+    std::vector<uint32_t> vif0;
+    std::vector<uint32_t> vif1;
     std::vector<uint32_t> dmac;
     std::vector<uint32_t> intc;
     uint8_t* translate(uint32_t addr, bool& ok) const;

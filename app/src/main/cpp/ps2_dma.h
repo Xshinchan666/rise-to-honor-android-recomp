@@ -17,6 +17,8 @@ public:
     void tick();
     uint64_t getTransferred() const;
     void queueGifPacket(const std::vector<uint8_t>& data);
+    bool hasVifPacket(int unit) const;
+    std::vector<uint8_t> takeVifPacket(int unit);
     bool hasGifPacket() const;
     std::vector<uint8_t> takeGifPacket();
 private:
@@ -24,4 +26,5 @@ private:
     DmaChannel channels[10];
     uint64_t transferred;
     std::vector<std::vector<uint8_t>> gifQueue;
+    std::vector<std::vector<uint8_t>> vifQueue[2];
 };

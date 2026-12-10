@@ -50,6 +50,7 @@ private:
     uint64_t frameCount = 0;
     void applyCheatsToMemory();
     void pollDmac();
+    void pollVif();
     void fireVsync();
     uint64_t getFrameCount() const;
 };

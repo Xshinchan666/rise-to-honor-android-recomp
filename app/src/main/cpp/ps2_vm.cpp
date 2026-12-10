@@ -38,6 +38,27 @@ void PS2VM::pollDmac() {
         LOGI("DMAC ch%d dipicu EE/IOP: madr=0x%08X bcr=0x%08X", ch, madr, bcr);
     }
 }
+void PS2VM::pollVif() {
+    for (int unit = 0; unit <= 1; unit++) {
+        while (dma.hasVifPacket(unit)) {
+            std::vector<uint8_t> pkt = dma.takeVifPacket(unit);
+            if (unit == 0) vu0.loadMicro(pkt.data(), pkt.size());
+            else vu1.loadMicro(pkt.data(), pkt.size());
+            LOGI("VIF%d microprogram diterima %zu byte", unit, pkt.size());
+        }
+        uint32_t codeReg = unit == 0 ? 0x10003080 : 0x10003880;
+        uint32_t code = mem.read32(codeReg);
+        uint32_t vifcode = code & 0xFF;
+        if (vifcode == 0x14 || vifcode == 0x17) {
+            PS2VU& vu = unit == 0 ? vu0 : vu1;
+            if (vu.hasMicro()) {
+                vu.run(200);
+                mem.write32(codeReg, code & ~0xFFu);
+                LOGI("VIF%d MSCAL/MSCNT: VU%d dijalankan 200 langkah", unit, unit);
+            }
+        }
+    }
+}
 void PS2VM::fireVsync() {
     frameCount++;
     uint32_t stat = mem.read32(0x1000F000);
@@ -63,6 +84,7 @@ void PS2VM::runFrame() {
         }
         if ((ran % 1000) == 0) {
             pollDmac();
+            pollVif();
             dma.tick();
             spu.tick();
         }
@@ -170,6 +192,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         }
         if ((ran % 1000) == 0) {
             pollDmac();
+            pollVif();
             dma.tick();
             spu.tick();
         }

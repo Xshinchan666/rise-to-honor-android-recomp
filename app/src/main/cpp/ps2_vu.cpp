@@ -14,6 +14,8 @@ void PS2VU::reset() {
     steps = 0;
     halted = false;
     q = 0;
+    microLoaded = false;
+    microAddr = 0;
 }
 void PS2VU::loadMicro(const uint8_t* data, size_t size) {
     size_t words = size / 4;
@@ -23,7 +25,30 @@ void PS2VU::loadMicro(const uint8_t* data, size_t size) {
         memcpy(&v, data + i * 4, 4);
         micro[i] = v;
     }
+    pc = 0;
+    halted = false;
+    microLoaded = true;
+    microAddr = 0;
+    LOGI("VU%d micro dimuat %zu kata", unit, words);
 }
+void PS2VU::loadMicroFromRam(const uint8_t* ram, uint32_t addr, uint32_t words) {
+    if (!ram || addr >= 32u * 1024u * 1024u) return;
+    size_t n = words;
+    if (n > micro.size()) n = micro.size();
+    if (addr + n * 4 > 32u * 1024u * 1024u) n = (32u * 1024u * 1024u - addr) / 4;
+    for (size_t i = 0; i < n; i++) {
+        uint32_t v = 0;
+        memcpy(&v, ram + addr + i * 4, 4);
+        micro[i] = v;
+    }
+    pc = 0;
+    halted = false;
+    microLoaded = true;
+    microAddr = addr;
+    LOGI("VU%d micro dimuat dari RAM 0x%08X %zu kata", unit, addr, n);
+}
+bool PS2VU::hasMicro() const { return microLoaded; }
+uint32_t PS2VU::getMicroAddr() const { return microAddr; }
 uint32_t PS2VU::getPc() const { return pc; }
 uint64_t PS2VU::getSteps() const { return steps; }
 bool PS2VU::isHalted() const { return halted; }
