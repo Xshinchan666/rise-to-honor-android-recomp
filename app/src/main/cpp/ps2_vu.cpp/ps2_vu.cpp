@@ -1,0 +1,54 @@
+#include "ps2_vu.h"
+#include <cstring>
+#include <android/log.h>
+#define LOG_TAG "ps2xRuntime"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+PS2VU::PS2VU(int u) : unit(u), micro(4096, 0), pc(0), steps(0), halted(false), q(0) {
+    for (int i = 0; i < 16; i++) vi[i] = 0;
+    reset();
+}
+void PS2VU::reset() {
+    for (int i = 0; i < 32; i++) vf[i] = Vec4();
+    for (int i = 0; i < 16; i++) vi[i] = 0;
+    pc = 0;
+    steps = 0;
+    halted = false;
+    q = 0;
+}
+void PS2VU::loadMicro(const uint8_t* data, size_t size) {
+    size_t words = size / 4;
+    if (words > micro.size()) words = micro.size();
+    for (size_t i = 0; i < words; i++) {
+        uint32_t v = 0;
+        memcpy(&v, data + i * 4, 4);
+        micro[i] = v;
+    }
+}
+uint32_t PS2VU::getPc() const { return pc; }
+uint64_t PS2VU::getSteps() const { return steps; }
+bool PS2VU::isHalted() const { return halted; }
+Vec4 PS2VU::getVf(int i) const { return (i >= 0 && i < 32) ? vf[i] : Vec4(); }
+void PS2VU::step() {
+    if (halted || pc >= micro.size()) { halted = true; return; }
+    uint32_t instr = micro[pc];
+    uint32_t upper = instr >> 26;
+    uint32_t fd = (instr >> 21) & 0x1F;
+    uint32_t fs = (instr >> 16) & 0x1F;
+    uint32_t ft = (instr >> 11) & 0x1F;
+    pc++;
+    steps++;
+    switch (upper) {
+        case 0x00: vf[fd].x = vf[fs].x + vf[ft].x; vf[fd].y = vf[fs].y + vf[ft].y; vf[fd].z = vf[fs].z + vf[ft].z; vf[fd].w = vf[fs].w + vf[ft].w; break;
+        case 0x01: vf[fd].x = vf[fs].x - vf[ft].x; vf[fd].y = vf[fs].y - vf[ft].y; vf[fd].z = vf[fs].z - vf[ft].z; vf[fd].w = vf[fs].w - vf[ft].w; break;
+        case 0x02: vf[fd].x = vf[fs].x * vf[ft].x; vf[fd].y = vf[fs].y * vf[ft].y; vf[fd].z = vf[fs].z * vf[ft].z; vf[fd].w = vf[fs].w * vf[ft].w; break;
+        case 0x03: vf[fd] = vf[fs]; break;
+        case 0x04: vf[fd].x = vf[fs].x * vf[ft].x + vf[fd].x; vf[fd].y = vf[fs].y * vf[ft].y + vf[fd].y; vf[fd].z = vf[fs].z * vf[ft].z + vf[fd].z; vf[fd].w = vf[fs].w * vf[ft].w + vf[fd].w; break;
+        case 0x05: vf[fd].x = -vf[fs].x; vf[fd].y = -vf[fs].y; vf[fd].z = -vf[fs].z; vf[fd].w = -vf[fs].w; break;
+        case 0x3F: halted = true; break;
+        default: break;
+    }
+    vf[0] = Vec4();
+}
+void PS2VU::run(uint32_t cycles) {
+    for (uint32_t i = 0; i < cycles && !halted; i++) step();
+}
