@@ -240,6 +240,7 @@ void PS2GS::setScanmsk(uint64_t v) {
     scanmsk = (uint32_t)(v & 0x3);
     LOGI("GS SCANMSK: %u (0=semua baris, 1=genap saja, 2=ganjil saja)", scanmsk);
 }
+uint32_t PS2GS::getScanmsk() const { return scanmsk; }
 void PS2GS::setPrimFlags(uint64_t v) {
     primIip = (v >> 3) & 0x1;
     primTme = (v >> 4) & 0x1;

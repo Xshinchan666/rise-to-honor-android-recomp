@@ -45,6 +45,7 @@ public:
     void setScissor(int which, uint64_t v);
     uint64_t getScissor(int which) const;
     void setScanmsk(uint64_t v);
+    uint32_t getScanmsk() const;
     void setPrimFlags(uint64_t v);
     uint64_t getTex0(int which) const;
     void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
