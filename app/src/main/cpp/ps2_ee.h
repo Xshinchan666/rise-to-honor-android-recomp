@@ -28,6 +28,8 @@ private:
     PS2Memory& mem;
     uint32_t regs[32];
     uint32_t cop0[32];
+    uint32_t llAddr = 0;
+    bool llValid = false;
     uint32_t timerCount[4];
     uint32_t timerTarget[4];
     uint32_t timerMode[4];

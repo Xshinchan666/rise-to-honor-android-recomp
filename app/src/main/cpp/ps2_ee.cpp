@@ -335,6 +335,24 @@ void PS2EE::step() {
         case 0x3C: mem.write32(regs[rs] + (uint32_t)imm, regs[rt]); writeReg(rt, 1); break;
         case 0x37: writeReg(rt, mem.read32(regs[rs] + (uint32_t)imm)); break;
         case 0x3F: mem.write32(regs[rs] + (uint32_t)imm, regs[rt]); break;
+        case 0x30: {
+            uint32_t addr = regs[rs] + (uint32_t)imm;
+            writeReg(rt, mem.read32(addr));
+            llAddr = addr;
+            llValid = true;
+            break;
+        }
+        case 0x38: {
+            uint32_t addr = regs[rs] + (uint32_t)imm;
+            if (llValid && llAddr == addr) {
+                mem.write32(addr, regs[rt]);
+                writeReg(rt, 1);
+            } else {
+                writeReg(rt, 0);
+            }
+            llValid = false;
+            break;
+        }
         default: break;
     }
 }
