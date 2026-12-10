@@ -1,5 +1,6 @@
 #include "ps2_vu.h"
 #include <cstring>
+#include <cmath>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -14,6 +15,7 @@ void PS2VU::reset() {
     steps = 0;
     halted = false;
     q = 0;
+    acc = Vec4();
     microLoaded = false;
     microAddr = 0;
 }
@@ -53,6 +55,7 @@ uint32_t PS2VU::getPc() const { return pc; }
 uint64_t PS2VU::getSteps() const { return steps; }
 bool PS2VU::isHalted() const { return halted; }
 Vec4 PS2VU::getVf(int i) const { return (i >= 0 && i < 32) ? vf[i] : Vec4(); }
+Vec4 PS2VU::getAcc() const { return acc; }
 void PS2VU::step() {
     if (halted || pc >= micro.size()) { halted = true; return; }
     uint32_t instr = micro[pc];
@@ -62,6 +65,22 @@ void PS2VU::step() {
     uint32_t ft = (instr >> 11) & 0x1F;
     pc++;
     steps++;
+    if (upper >= 0x09 && upper <= 0x24) {
+        uint32_t u = upper - 0x09;
+        uint32_t op = u % 7;
+        uint32_t comp = u / 7;
+        float b = comp == 0 ? vf[ft].x : (comp == 1 ? vf[ft].y : (comp == 2 ? vf[ft].z : vf[ft].w));
+        switch (op) {
+            case 0: vf[fd].x = vf[fs].x + b; vf[fd].y = vf[fs].y + b; vf[fd].z = vf[fs].z + b; vf[fd].w = vf[fs].w + b; break;
+            case 1: vf[fd].x = vf[fs].x - b; vf[fd].y = vf[fs].y - b; vf[fd].z = vf[fs].z - b; vf[fd].w = vf[fs].w - b; break;
+            case 2: vf[fd].x = vf[fs].x * b; vf[fd].y = vf[fs].y * b; vf[fd].z = vf[fs].z * b; vf[fd].w = vf[fs].w * b; break;
+            case 3: vf[fd].x = vf[fs].x * b + acc.x; vf[fd].y = vf[fs].y * b + acc.y; vf[fd].z = vf[fs].z * b + acc.z; vf[fd].w = vf[fs].w * b + acc.w; break;
+            case 4: vf[fd].x = acc.x - vf[fs].x * b; vf[fd].y = acc.y - vf[fs].y * b; vf[fd].z = acc.z - vf[fs].z * b; vf[fd].w = acc.w - vf[fs].w * b; break;
+            case 5: vf[fd].x = vf[fs].x < b ? vf[fs].x : b; vf[fd].y = vf[fs].y < b ? vf[fs].y : b; vf[fd].z = vf[fs].z < b ? vf[fs].z : b; vf[fd].w = vf[fs].w < b ? vf[fs].w : b; break;
+            case 6: vf[fd].x = vf[fs].x > b ? vf[fs].x : b; vf[fd].y = vf[fs].y > b ? vf[fs].y : b; vf[fd].z = vf[fs].z > b ? vf[fs].z : b; vf[fd].w = vf[fs].w > b ? vf[fs].w : b; break;
+        }
+        return;
+    }
     switch (upper) {
         case 0x00: vf[fd].x = vf[fs].x + vf[ft].x; vf[fd].y = vf[fs].y + vf[ft].y; vf[fd].z = vf[fs].z + vf[ft].z; vf[fd].w = vf[fs].w + vf[ft].w; break;
         case 0x01: vf[fd].x = vf[fs].x - vf[ft].x; vf[fd].y = vf[fs].y - vf[ft].y; vf[fd].z = vf[fs].z - vf[ft].z; vf[fd].w = vf[fs].w - vf[ft].w; break;
@@ -72,7 +91,20 @@ void PS2VU::step() {
         case 0x06: vf[fd].x = vf[fs].x < 0 ? -vf[fs].x : vf[fs].x; vf[fd].y = vf[fs].y < 0 ? -vf[fs].y : vf[fs].y; vf[fd].z = vf[fs].z < 0 ? -vf[fs].z : vf[fs].z; vf[fd].w = vf[fs].w < 0 ? -vf[fs].w : vf[fs].w; break;
         case 0x07: vf[fd].x = vf[fs].x < vf[ft].x ? vf[fs].x : vf[ft].x; vf[fd].y = vf[fs].y < vf[ft].y ? vf[fs].y : vf[ft].y; vf[fd].z = vf[fs].z < vf[ft].z ? vf[fs].z : vf[ft].z; vf[fd].w = vf[fs].w < vf[ft].w ? vf[fs].w : vf[ft].w; break;
         case 0x08: vf[fd].x = vf[fs].x > vf[ft].x ? vf[fs].x : vf[ft].x; vf[fd].y = vf[fs].y > vf[ft].y ? vf[fs].y : vf[ft].y; vf[fd].z = vf[fs].z > vf[ft].z ? vf[fs].z : vf[ft].z; vf[fd].w = vf[fs].w > vf[ft].w ? vf[fs].w : vf[ft].w; break;
-        case 0x09: vf[fd].x = vf[fs].x + vf[ft].w; vf[fd].y = vf[fs].y + vf[ft].w; vf[fd].z = vf[fs].z + vf[ft].w; vf[fd].w = vf[fs].w + vf[ft].w; break;
+        case 0x25: acc.x = vf[fs].x * vf[ft].x; acc.y = vf[fs].y * vf[ft].y; acc.z = vf[fs].z * vf[ft].z; acc.w = vf[fs].w * vf[ft].w; break;
+        case 0x26: acc.x = acc.x - vf[fs].x * vf[ft].x; acc.y = acc.y - vf[fs].y * vf[ft].y; acc.z = acc.z - vf[fs].z * vf[ft].z; acc.w = acc.w - vf[fs].w * vf[ft].w; break;
+        case 0x28: q = vf[ft].x == 0.0f ? (vf[fs].x >= 0.0f ? INFINITY : -INFINITY) : vf[fs].x / vf[ft].x; break;
+        case 0x29: q = sqrtf(vf[fs].x); break;
+        case 0x2A: q = vf[fs].x <= 0.0f ? INFINITY : 1.0f / sqrtf(vf[fs].x); break;
+        case 0x2B: break;
+        case 0x2C: vi[ft] = (uint32_t)vf[fs].x; break;
+        case 0x2D: vf[fd].x = (float)vi[fs]; break;
+        case 0x30: vf[fd].x = vf[fs].x + q; vf[fd].y = vf[fs].y + q; vf[fd].z = vf[fs].z + q; vf[fd].w = vf[fs].w + q; break;
+        case 0x31: vf[fd].x = vf[fs].x * q + acc.x; vf[fd].y = vf[fs].y * q + acc.y; vf[fd].z = vf[fs].z * q + acc.z; vf[fd].w = vf[fs].w * q + acc.w; break;
+        case 0x32: vf[fd] = vf[fs]; break;
+        case 0x33: vf[fd] = acc; break;
+        case 0x34: vf[fd] = vf[fs]; break;
+        case 0x35: vf[fd] = acc; break;
         case 0x3F: halted = true; break;
         default: break;
     }

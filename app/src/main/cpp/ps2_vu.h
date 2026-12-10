@@ -16,6 +16,7 @@ public:
     void step();
     void run(uint32_t cycles);
     uint32_t getPc() const;
+    Vec4 getAcc() const;
     uint64_t getSteps() const;
     bool isHalted() const;
     Vec4 getVf(int i) const;
@@ -28,6 +29,7 @@ private:
     uint64_t steps;
     bool halted;
     float q;
+    Vec4 acc;
     bool microLoaded = false;
     uint32_t microAddr = 0;
 };
