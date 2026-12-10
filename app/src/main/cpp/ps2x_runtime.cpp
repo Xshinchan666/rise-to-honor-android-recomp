@@ -43,44 +43,30 @@ static std::string resolvePath(const char* envName, const char* suffix) {
     return findFileWithSuffix(kGameDir, suffix);
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_rise_honor_MainActivity_nativeGetStatus(JNIEnv* env, jobject thiz) {
-    std::string isoPath = resolvePath("RISE_TO_HONOR_ISO", ".iso");
-    std::string biosPath = resolvePath("RISE_TO_HONOR_BIOS", ".bin");
-    if (isoPath.empty()) {
-        return env->NewStringUTF("Tidak ada ISO di /storage/emulated/0/RiseToHonor");
-    }
-    if (biosPath.empty()) {
-        return env->NewStringUTF("Tidak ada BIOS (.bin) di /storage/emulated/0/RiseToHonor");
-    }
-    return env->NewStringUTF(gVm.boot(isoPath, biosPath, gCheats).c_str());
-}
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_rise_honor_MainActivity_nativeScanFiles(JNIEnv* env, jobject thiz) {
-    std::string isoPath = resolvePath("RISE_TO_HONOR_ISO", ".iso");
-    std::string biosPath = resolvePath("RISE_TO_HONOR_BIOS", ".bin");
-    std::string out = "ISO:";
-    out += isoPath.empty() ? "-" : isoPath;
-    out += "\nBIOS:";
-    out += biosPath.empty() ? "-" : biosPath;
+Java_com_rise_honor_MainActivity_nativeInit(JNIEnv* env, jobject thiz) {
+    const char* isoEnv = getenv("RISE_ISO_PATH");
+    const char* biosEnv = getenv("RISE_BIOS_PATH");
+    const char* gameEnv = getenv("RISE_GAME_DIR");
+    const char* cheatEnv = getenv("RISE_CHEATS");
+    std::string isoPath = isoEnv ? std::string(isoEnv) : resolvePath("RISE_TO_HONOR_ISO", ".iso");
+    std::string biosPath = biosEnv ? std::string(biosEnv) : resolvePath("RISE_TO_HONOR_BIOS", ".bin");
+    std::string gameDir = gameEnv ? std::string(gameEnv) : kGameDir;
+    if (cheatEnv) gCheats = cheatEnv;
+    if (isoPath.empty()) return env->NewStringUTF("Tidak ada ISO di /storage/emulated/0/RiseToHonor");
+    if (biosPath.empty()) return env->NewStringUTF("Tidak ada BIOS (.bin) di /storage/emulated/0/RiseToHonor");
+    std::string out = gVm.boot(isoPath, biosPath, gCheats);
+    LOGI("nativeInit: iso=%s bios=%s gameDir=%s cheats=%s out=%s", isoPath.c_str(), biosPath.c_str(), gameDir.c_str(), gCheats.c_str(), out.c_str());
     return env->NewStringUTF(out.c_str());
 }
-extern "C" JNIEXPORT void JNICALL
-Java_com_rise_honor_MainActivity_nativeSetCheats(JNIEnv* env, jobject thiz, jstring cheats) {
-    if (cheats == nullptr) {
-        gCheats.clear();
-        return;
-    }
-    const char* text = env->GetStringUTFChars(cheats, nullptr);
-    gCheats = text ? text : "";
-    if (text) env->ReleaseStringUTFChars(cheats, text);
-    gVm.applyCheat(gCheats);
-}
-extern "C" JNIEXPORT void JNICALL
-Java_com_rise_honor_MainActivity_nativePressButton(JNIEnv* env, jobject thiz, jstring code) {
-    if (code == nullptr) return;
-    const char* text = env->GetStringUTFChars(code, nullptr);
-    if (text) gVm.pressButton(text);
-    if (text) env->ReleaseStringUTFChars(code, text);
+extern "C" JNIEXPORT jshortArray JNICALL
+Java_com_rise_honor_MainActivity_nativeGetAudioSamples(JNIEnv* env, jobject thiz, jint count) {
+    if (count <= 0) return env->NewShortArray(0);
+    if (count > 4096) count = 4096;
+    std::vector<int16_t> samples((size_t)count);
+    gVm.generateAudio(samples.data(), count);
+    jshortArray arr = env->NewShortArray(count);
+    env->SetShortArrayRegion(arr, 0, count, samples.data());
+    return arr;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_rise_honor_MainActivity_nativeStartLoop(JNIEnv* env, jobject thiz) {
@@ -110,12 +96,21 @@ Java_com_rise_honor_MainActivity_nativeGetFrame(JNIEnv* env, jobject thiz) {
     }
     return arr;
 }
-extern "C" JNIEXPORT jshortArray JNICALL
-Java_com_rise_honor_MainActivity_nativeGetAudioSamples(JNIEnv* env, jobject thiz, jint count) {
-    if (count <= 0) return env->NewShortArray(0);
-    std::vector<int16_t> samples((size_t)count);
-    gVm.generateAudio(samples.data(), count);
-    jshortArray arr = env->NewShortArray(count);
-    env->SetShortArrayRegion(arr, 0, count, samples.data());
-    return arr;
+extern "C" JNIEXPORT void JNICALL
+Java_com_rise_honor_MainActivity_nativeButton(JNIEnv* env, jobject thiz, jstring code) {
+    if (code == nullptr) return;
+    const char* text = env->GetStringUTFChars(code, nullptr);
+    if (text) gVm.pressButton(text);
+    if (text) env->ReleaseStringUTFChars(code, text);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_rise_honor_MainActivity_nativeCheat(JNIEnv* env, jobject thiz, jstring cheats) {
+    if (cheats == nullptr) {
+        gCheats.clear();
+        return;
+    }
+    const char* text = env->GetStringUTFChars(cheats, nullptr);
+    gCheats = text ? text : "";
+    if (text) env->ReleaseStringUTFChars(cheats, text);
+    gVm.applyCheat(gCheats);
 }
