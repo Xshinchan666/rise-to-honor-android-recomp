@@ -34,21 +34,54 @@ bool PS2IOP::isModuleLoaded(const std::string& name) const {
 }
 
 int32_t PS2IOP::callModule(const std::string& name, uint32_t funcNo) {
+    return callModuleWithArgs(name, funcNo, 0, 0);
+}
+void PS2IOP::setPadButtons(uint16_t b) { padButtons = b; }
+uint16_t PS2IOP::getPadButtons() const { return padButtons; }
+uint32_t PS2IOP::getReg(int i) const { return (i >= 0 && i < 32) ? regs[i] : 0; }
+void PS2IOP::setReg(int i, uint32_t v) { writeReg(i, v); }
+int32_t PS2IOP::writePadData(uint32_t addr) {
+    if (addr == 0) return -1;
+    mem.write8(addr, 0xFF);
+    mem.write8(addr + 1, 0xFF);
+    mem.write8(addr + 2, (uint8_t)(padButtons & 0xFF));
+    mem.write8(addr + 3, (uint8_t)((padButtons >> 8) & 0xFF));
+    LOGI("IOP padman tulis data pad 0x%04X ke 0x%08X", padButtons, addr);
+    return 1;
+}
+int32_t PS2IOP::callModuleWithArgs(const std::string& name, uint32_t funcNo, uint32_t a0, uint32_t a1) {
+    (void)a1;
     if (!isModuleLoaded(name)) {
         LOGI("IOP panggil modul belum dimuat: %s func=%u", name.c_str(), funcNo);
         return -1;
     }
     if (name == "padman") {
-        if (funcNo == 1) return 0;
-        return 0;
+        switch (funcNo) {
+            case 1: return writePadData(a0);
+            case 2: return 0;
+            case 3: return 1;
+            case 4: return 0;
+            default: return 0;
+        }
     }
     if (name == "cdvdman") {
-        if (funcNo == 1) return 1;
-        return 0;
+        switch (funcNo) {
+            case 1: return 1;
+            case 2: return 1;
+            case 3: return 1;
+            case 4: return 1;
+            case 5: return 1;
+            default: return 0;
+        }
     }
     if (name == "mcman") {
-        if (funcNo == 1) return 0;
-        return 0;
+        switch (funcNo) {
+            case 1: return 0;
+            case 2: return 0;
+            case 3: return 0;
+            case 4: return 0;
+            default: return 0;
+        }
     }
     if (name == "sio2man" || name == "spu2man") return 0;
     return 0;

@@ -17,6 +17,7 @@ void PS2VM::applyCheat(const std::string& cheats) {
 void PS2VM::pressButton(const std::string& code) {
     pad.press(code);
     sif.setPadButtons(pad.getButtons());
+    iop.setPadButtons(pad.getButtons());
     LOGI("Tombol game: %s pad=0x%04X", code.c_str(), pad.getButtons());
 }
 std::string PS2VM::getStatus() const { return status; }
@@ -85,6 +86,7 @@ void PS2VM::runFrame() {
         if ((ran % 1000) == 0) {
             pollDmac();
             pollVif();
+            iop.setPadButtons(pad.getButtons());
             dma.tick();
             spu.tick();
         }
@@ -193,6 +195,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         if ((ran % 1000) == 0) {
             pollDmac();
             pollVif();
+            iop.setPadButtons(pad.getButtons());
             dma.tick();
             spu.tick();
         }

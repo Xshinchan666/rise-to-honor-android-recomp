@@ -12,6 +12,8 @@ public:
     void reset();
     bool bind(const std::string& name, uint32_t rpcId);
     bool call(uint32_t rpcId, uint32_t funcNo);
+    int32_t callWithResult(uint32_t rpcId, uint32_t funcNo);
+    uint32_t getLastPadResult() const;
     void tick();
     void setPadButtons(uint16_t buttons);
     uint16_t getPadButtons() const;
@@ -22,4 +24,5 @@ private:
     std::vector<SifRpc> bound;
     uint32_t calls = 0;
     uint16_t padButtons = 0xFFFF;
+    uint32_t lastPadResult = 0;
 };

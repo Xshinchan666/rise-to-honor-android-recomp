@@ -13,6 +13,12 @@ public:
     bool isHalted() const;
     bool loadModule(const std::string& name);
     int32_t callModule(const std::string& name, uint32_t funcNo);
+    int32_t callModuleWithArgs(const std::string& name, uint32_t funcNo, uint32_t a0, uint32_t a1);
+    void setPadButtons(uint16_t b);
+    uint16_t getPadButtons() const;
+    uint32_t getReg(int i) const;
+    void setReg(int i, uint32_t v);
+    int32_t writePadData(uint32_t addr);
     bool isModuleLoaded(const std::string& name) const;
     uint32_t getModuleCount() const;
     std::string getLoadedModules() const;
@@ -24,5 +30,6 @@ private:
     uint64_t steps;
     bool halted;
     std::vector<std::string> modules;
+    uint16_t padButtons = 0xFFFF;
     void writeReg(int i, uint32_t v);
 };

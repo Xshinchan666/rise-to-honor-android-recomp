@@ -22,18 +22,32 @@ bool PS2Sif::bind(const std::string& name, uint32_t rpcId) {
     return true;
 }
 bool PS2Sif::call(uint32_t rpcId, uint32_t funcNo) {
+    return callWithResult(rpcId, funcNo) != -1;
+}
+int32_t PS2Sif::callWithResult(uint32_t rpcId, uint32_t funcNo) {
     for (auto& b : bound) {
         if (b.rpcId == rpcId) {
             b.funcNo = funcNo;
             calls++;
-            if (b.name == "padman" && funcNo == 1) {
-                LOGI("SIF padman baca: tombol=0x%04X", padButtons);
+            if (b.name == "padman") {
+                lastPadResult = 1;
+                LOGI("SIF padman func=%u: tombol=0x%04X hasil=1", funcNo, padButtons);
+                return 1;
             }
-            return true;
+            if (b.name == "cdvdman") {
+                LOGI("SIF cdvdman func=%u: hasil=1 (disc ready)", funcNo);
+                return 1;
+            }
+            if (b.name == "mcman") {
+                LOGI("SIF mcman func=%u: hasil=0 (card ok)", funcNo);
+                return 0;
+            }
+            return 0;
         }
     }
-    return false;
+    return -1;
 }
+uint32_t PS2Sif::getLastPadResult() const { return lastPadResult; }
 void PS2Sif::tick() {
     if (!bound.empty()) calls++;
 }
