@@ -46,12 +46,12 @@ void PS2Memcard::close() {
 }
 bool PS2Memcard::readPage(uint32_t page, uint8_t* out) {
     if (!opened || !out || page >= TOTAL_PAGES) return false;
-    memcpy(out, image.data() + (size_t)page * PAGE_SIZE, PAGE_SIZE);
+    memcpy(out, image.data() + (size_t)page * MC_PAGE_SIZE, MC_PAGE_SIZE);
     return true;
 }
 bool PS2Memcard::writePage(uint32_t page, const uint8_t* data) {
     if (!opened || !data || page >= TOTAL_PAGES) return false;
-    memcpy(image.data() + (size_t)page * PAGE_SIZE, data, PAGE_SIZE);
+    memcpy(image.data() + (size_t)page * MC_PAGE_SIZE, data, MC_PAGE_SIZE);
     return true;
 }
 bool PS2Memcard::save() {

@@ -6,8 +6,8 @@
 class PS2Memcard {
 public:
     static constexpr uint32_t CARD_SIZE = 8 * 1024 * 1024;
-    static constexpr uint32_t PAGE_SIZE = 512;
-    static constexpr uint32_t TOTAL_PAGES = CARD_SIZE / PAGE_SIZE;
+    static constexpr uint32_t MC_PAGE_SIZE = 512;
+    static constexpr uint32_t TOTAL_PAGES = CARD_SIZE / MC_PAGE_SIZE;
     bool open(const std::string& path);
     bool isOpen() const;
     bool isFormatted() const;
