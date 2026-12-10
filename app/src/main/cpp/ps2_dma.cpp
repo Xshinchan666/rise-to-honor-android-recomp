@@ -1,0 +1,32 @@
+#include "ps2_dma.h"
+#include <android/log.h>
+#define LOG_TAG "ps2xRuntime"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+PS2DMA::PS2DMA(PS2Memory& m) : mem(m), transferred(0) {
+    reset();
+}
+void PS2DMA::reset() {
+    for (int i = 0; i < 10; i++) channels[i] = DmaChannel();
+    transferred = 0;
+}
+void PS2DMA::startChannel(int ch, uint32_t madr, uint32_t bcr) {
+    if (ch < 0 || ch >= 10) return;
+    channels[ch].madr = madr;
+    channels[ch].bcr = bcr;
+    channels[ch].chcr = 0x01000100;
+    LOGI("DMA ch%d start madr=0x%08X bcr=0x%08X", ch, madr, bcr);
+}
+void PS2DMA::tick() {
+    for (int i = 0; i < 10; i++) {
+        if ((channels[i].chcr & 0x01000000) == 0) continue;
+        uint32_t size = channels[i].bcr & 0xFFFF;
+        uint32_t count = (channels[i].bcr >> 16) & 0xFFFF;
+        uint32_t total = size * count;
+        if (total > 0 && total < 1024 * 1024) {
+            transferred += total;
+            channels[i].transferred += total;
+        }
+        channels[i].chcr &= ~0x01000000;
+    }
+}
+uint64_t PS2DMA::getTransferred() const { return transferred; }
