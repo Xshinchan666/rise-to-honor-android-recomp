@@ -6,9 +6,12 @@
 #include "ps2_dma.h"
 #include "ps2_spu.h"
 #include "ps2_pad.h"
-#include "ps2_driver.h"
 #include "ps2_gs.h"
+#include "ps2_driver.h"
+#include "ps2_vu.h"
 #include <string>
+#include <vector>
+#include <cstdint>
 class PS2VM {
 public:
     PS2VM();
@@ -16,6 +19,7 @@ public:
     std::string getStatus() const;
     void applyCheat(const std::string& cheats);
     void pressButton(const std::string& code);
+    const std::vector<uint32_t>& getFramebuffer() const;
 private:
     PS2Memory mem;
     PS2EE ee;
@@ -24,8 +28,10 @@ private:
     PS2DMA dma;
     PS2SPU spu;
     PS2Pad pad;
-    PS2Driver driver;
     PS2GS gs;
+    PS2Driver driver;
+    PS2VU vu0;
+    PS2VU vu1;
     std::string status;
     std::string cheatList;
     void applyCheatsToMemory();
