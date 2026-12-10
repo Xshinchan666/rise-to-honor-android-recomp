@@ -14,6 +14,7 @@ public:
     static constexpr int HEIGHT = 448;
     PS2GS();
     void clear(uint32_t color);
+    void flip();
     void drawBootPattern(uint32_t seed);
     void drawTriangle(GSVertex a, GSVertex b, GSVertex c);
     void drawLine(GSVertex a, GSVertex b);
@@ -40,6 +41,7 @@ public:
     const std::vector<uint32_t>& framebuffer() const;
 private:
     std::vector<uint32_t> fb;
+    std::vector<uint32_t> fbBack;
     std::vector<uint32_t> zb;
     int zTest = 1;
     int scX0 = 0, scY0 = 0, scX1 = 639, scY1 = 447;

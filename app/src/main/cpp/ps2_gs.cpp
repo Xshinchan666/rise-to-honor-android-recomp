@@ -5,14 +5,18 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), zb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
+PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), fbBack(WIDTH * HEIGHT, 0), zb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
+void PS2GS::flip() {
+    fb.swap(fbBack);
+    LOGI("GS flip: buffer depan/belakang ditukar");
+}
 void PS2GS::clear(uint32_t color) {
-    for (size_t i = 0; i < fb.size(); i++) { fb[i] = color; zb[i] = 0; }
+    for (size_t i = 0; i < fbBack.size(); i++) { fbBack[i] = color; zb[i] = 0; }
 }
 void PS2GS::setPixel(int x, int y, uint32_t color) {
     if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return;
     if (scissorOn && (x < scX0 || x > scX1 || y < scY0 || y > scY1)) return;
-    fb[(size_t)y * WIDTH + x] = color;
+    fbBack[(size_t)y * WIDTH + x] = color;
 }
 void PS2GS::setPixelZ(int x, int y, uint32_t color, uint32_t z) {
     if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return;
@@ -22,7 +26,7 @@ void PS2GS::setPixelZ(int x, int y, uint32_t color, uint32_t z) {
     if (zTest == 2 && z < zb[idx]) return;
     if (zTest == 3 && z <= zb[idx]) return;
     zb[idx] = z;
-    fb[idx] = color;
+    fbBack[idx] = color;
 }
 void PS2GS::drawBootPattern(uint32_t seed) {
     for (int y = 0; y < HEIGHT; y++) {
@@ -30,7 +34,7 @@ void PS2GS::drawBootPattern(uint32_t seed) {
             uint32_t r = (uint32_t)((x * 255) / WIDTH);
             uint32_t g = (uint32_t)((y * 255) / HEIGHT);
             uint32_t b = (uint32_t)((seed >> 8) & 0xFF);
-            fb[(size_t)y * WIDTH + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+            fbBack[(size_t)y * WIDTH + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
     }
 }
@@ -131,8 +135,8 @@ uint32_t PS2GS::applyBlend(int x, int y, uint32_t src, uint32_t srcA, bool& skip
     }
     if (alphaReg == 0) return src;
     size_t idx = (size_t)y * WIDTH + x;
-    if (idx >= fb.size()) return src;
-    uint32_t dst = fb[idx];
+    if (idx >= fbBack.size()) return src;
+    uint32_t dst = fbBack[idx];
     uint32_t af = (uint32_t)(alphaReg & 0x3);
     uint32_t bf = (uint32_t)((alphaReg >> 2) & 0x3);
     uint32_t cf = (uint32_t)((alphaReg >> 4) & 0x3);

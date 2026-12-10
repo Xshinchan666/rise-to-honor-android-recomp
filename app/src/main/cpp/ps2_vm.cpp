@@ -169,6 +169,7 @@ void PS2VM::pollVif() {
 }
 void PS2VM::fireVsync() {
     frameCount++;
+    gs.flip();
     uint32_t stat = mem.read32(0x1000F000);
     mem.write32(0x1000F000, stat | 0x1);
     uint32_t mask = mem.read32(0x1000F010);
