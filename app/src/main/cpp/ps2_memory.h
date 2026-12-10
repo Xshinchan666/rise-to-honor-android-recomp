@@ -16,6 +16,10 @@ public:
     static constexpr uint32_t VIF1_SIZE = 0x800;
     static constexpr uint32_t DMAC_BASE = 0x10008000;
     static constexpr uint32_t DMAC_SIZE = 0x400;
+    static constexpr uint32_t GS_BASE = 0x12000000;
+    static constexpr uint32_t GS_SIZE = 0x1000;
+    static constexpr uint32_t GS_DISPFB1 = 0x70;
+    static constexpr uint32_t GS_DISPFB2 = 0x90;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
     static constexpr uint32_t SCRATCH_SIZE = 16 * 1024;
     PS2Memory();
@@ -38,5 +42,6 @@ private:
     std::vector<uint32_t> vif1;
     std::vector<uint32_t> dmac;
     std::vector<uint32_t> intc;
+    std::vector<uint32_t> gs;
     uint8_t* translate(uint32_t addr, bool& ok) const;
 };
