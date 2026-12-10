@@ -9,6 +9,7 @@ PS2SPU::PS2SPU() : spuRam(SPU_RAM_SIZE, 0), keyOnMask(0), ticks(0), phase(0), re
         voiceAddr[i] = 0; voicePos[i] = 0;
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
         voiceAdpcm[i] = true; vagEnd[i] = false;
+        vagLoopStart[i] = 0; vagLoopEnd[i] = false;
         for (int j = 0; j < 28; j++) vagBuf[i][j] = 0;
         volL[i] = 0x3FFF; volR[i] = 0x3FFF;
         voicePitch[i] = 0x1000; pitchPos[i] = 0;
@@ -28,6 +29,7 @@ void PS2SPU::reset() {
     for (int i = 0; i < 24; i++) {
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
         voiceAdpcm[i] = true; vagEnd[i] = false;
+        vagLoopStart[i] = 0; vagLoopEnd[i] = false;
         volL[i] = 0x3FFF; volR[i] = 0x3FFF;
         voicePitch[i] = 0x1000; pitchPos[i] = 0;
         adsr1Reg[i] = 0; adsr2Reg[i] = 0;
@@ -76,16 +78,25 @@ int16_t PS2SPU::decodeVagSample(int voice) {
             vagS2[voice] = vagS1[voice];
             vagS1[voice] = (int16_t)s;
         }
+        uint32_t curBlock = vagBlockOff[voice];
         vagBlockOff[voice] += 16;
         vagBufIdx[voice] = 0;
-        if (flags & 0x01) vagEnd[voice] = true;
         if (flags & 0x04) {
+            vagLoopStart[voice] = curBlock;
             vagS1[voice] = 0;
             vagS2[voice] = 0;
         }
+        if (flags & 0x02) vagLoopEnd[voice] = true;
+        else if (flags & 0x01) vagEnd[voice] = true;
     }
     int16_t s = vagBuf[voice][vagBufIdx[voice]++];
-    if (vagBufIdx[voice] >= 28 && vagEnd[voice]) keyOff(voice);
+    if (vagBufIdx[voice] >= 28) {
+        if (vagLoopEnd[voice]) {
+            vagBlockOff[voice] = vagLoopStart[voice];
+            vagLoopEnd[voice] = false;
+            vagBufIdx[voice] = 28;
+        } else if (vagEnd[voice]) keyOff(voice);
+    }
     return s;
 }
 void PS2SPU::setVoiceAddr(int voice, uint32_t addr) {

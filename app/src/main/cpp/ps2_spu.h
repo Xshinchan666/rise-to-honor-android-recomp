@@ -30,6 +30,8 @@ private:
     int16_t vagS1[24];
     int16_t vagS2[24];
     uint32_t vagBlockOff[24];
+    uint32_t vagLoopStart[24];
+    bool vagLoopEnd[24];
     int16_t vagBuf[24][28];
     int vagBufIdx[24];
     bool voiceAdpcm[24];
