@@ -42,6 +42,21 @@ int32_t PS2Sif::callWithResult(uint32_t rpcId, uint32_t funcNo) {
                 LOGI("SIF mcman func=%u: hasil=0 (card ok)", funcNo);
                 return 0;
             }
+            if (b.name == "sio2man") {
+                LOGI("SIF sio2man func=%u: hasil=1", funcNo);
+                return 1;
+            }
+            if (b.name == "spu2man") {
+                int32_t r = (funcNo == 0) ? 1 : 0;
+                LOGI("SIF spu2man func=%u: hasil=%d", funcNo, r);
+                return r;
+            }
+            if (b.name == "ioman") {
+                int32_t r = 0;
+                if (funcNo == 4) r = -1;
+                LOGI("SIF ioman func=%u: hasil=%d", funcNo, r);
+                return r;
+            }
             return 0;
         }
     }
