@@ -1,9 +1,10 @@
 #include "ps2_gs.h"
 #include <algorithm>
+#include <cstring>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0) {}
+PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0) {}
 void PS2GS::clear(uint32_t color) {
     for (size_t i = 0; i < fb.size(); i++) fb[i] = color;
 }
@@ -51,7 +52,15 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                 uint32_t r = (uint32_t)(r0 * f0 + r1 * f1 + r2 * f2);
                 uint32_t g = (uint32_t)(g0 * f0 + g1 * f1 + g2 * f2);
                 uint32_t bl = (uint32_t)(b0 * f0 + b1 * f1 + b2 * f2);
-                setPixel(x, y, 0xFF000000 | (r << 16) | (g << 8) | bl);
+                uint32_t pix = 0xFF000000 | (r << 16) | (g << 8) | bl;
+                if (texTbp != 0) {
+                    float uu = a.u * f0 + b.u * f1 + c.u * f2;
+                    float vv = a.v * f0 + b.v * f1 + c.v * f2;
+                    uint32_t tex = sampleTex(uu, vv);
+                    uint32_t tr = (tex >> 16) & 0xFF, tg = (tex >> 8) & 0xFF, tb = tex & 0xFF;
+                    pix = 0xFF000000 | (((r * tr / 255) & 0xFF) << 16) | (((g * tg / 255) & 0xFF) << 8) | ((bl * tb / 255) & 0xFF);
+                }
+                setPixel(x, y, pix);
             }
         }
     }
@@ -61,7 +70,14 @@ void PS2GS::setTex0(int which, uint64_t v) {
     uint32_t tbp = (uint32_t)(v & 0x3FFF);
     uint32_t tbw = (uint32_t)((v >> 14) & 0x3F);
     uint32_t psm = (uint32_t)((v >> 20) & 0x3F);
-    LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u", which, tbp, tbw, psm);
+    if (which == 1) {
+        texTbp = tbp;
+        texW = 1 << ((v >> 26) & 0xF);
+        texH = 1 << ((v >> 30) & 0xF);
+        if (texW <= 0 || texW > 1024) texW = 256;
+        if (texH <= 0 || texH > 1024) texH = 256;
+    }
+    LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u tw=%d th=%d", which, tbp, tbw, psm, texW, texH);
 }
 void PS2GS::setTex1(int which, uint64_t v) {
     if (which == 1) tex1_1 = v; else tex1_2 = v;
@@ -85,4 +101,24 @@ void PS2GS::setScissor(int which, uint64_t v) {
 uint64_t PS2GS::getTex0(int which) const { return which == 1 ? tex0_1 : tex0_2; }
 int PS2GS::getOfx() const { return ofx; }
 int PS2GS::getOfy() const { return ofy; }
+void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
+    if (!data || size == 0) return;
+    if (addr >= texMem.size()) return;
+    size_t n = size;
+    if ((size_t)addr + n > texMem.size()) n = texMem.size() - addr;
+    memcpy(texMem.data() + addr, data, n);
+    LOGI("GS tekstur diunggah %zu byte ke 0x%X", n, addr);
+}
+uint32_t PS2GS::sampleTex(float u, float v) const {
+    if (texW <= 0 || texH <= 0 || texTbp == 0) return 0xFFFFFFFF;
+    if (u < 0) u = 0; if (u > 1) u = 1;
+    if (v < 0) v = 0; if (v > 1) v = 1;
+    int x = (int)(u * (texW - 1));
+    int y = (int)(v * (texH - 1));
+    size_t off = (size_t)texTbp * 256 + (size_t)(y * texW + x) * 4;
+    if (off + 4 > texMem.size()) return 0xFFFFFFFF;
+    uint32_t c = 0;
+    memcpy(&c, texMem.data() + off, 4);
+    return 0xFF000000 | c;
+}
 const std::vector<uint32_t>& PS2GS::framebuffer() const { return fb; }

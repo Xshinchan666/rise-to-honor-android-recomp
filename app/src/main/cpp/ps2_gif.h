@@ -13,6 +13,7 @@ private:
     uint64_t triangles = 0;
     uint32_t primType = 0;
     uint32_t curColor = 0xFFFFFFFF;
+    float curU = 0, curV = 0, curS = 0, curT = 0;
     std::vector<GSVertex> verts;
     void flushTriangle(PS2GS& gs);
     void addVertex(GSVertex v, PS2GS& gs);

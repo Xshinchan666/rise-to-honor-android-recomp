@@ -19,6 +19,23 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
             if ((curColor >> 24) == 0) curColor |= 0xFF000000;
             break;
         }
+        case 0x02: {
+            float s = 0, t = 0;
+            uint32_t slo = (uint32_t)(v0 & 0xFFFFFFFF);
+            uint32_t thi = (uint32_t)((v0 >> 32) & 0xFFFFFFFF);
+            memcpy(&s, &slo, 4);
+            memcpy(&t, &thi, 4);
+            curS = s;
+            curT = t;
+            curU = s;
+            curV = t;
+            break;
+        }
+        case 0x03: {
+            curU = (float)((v0 & 0x3FFF) >> 4) / 1024.0f;
+            curV = (float)(((v0 >> 16) & 0x3FFF) >> 4) / 1024.0f;
+            break;
+        }
         case 0x05:
         case 0x04: {
             int x = (int)(((int)(v0 & 0xFFFF) - gs.getOfx()) >> 4);
@@ -27,6 +44,8 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
             v.x = x;
             v.y = y;
             v.color = curColor;
+            v.u = curU;
+            v.v = curV;
             addVertex(v, gs);
             break;
         }
@@ -95,7 +114,9 @@ void PS2Gif::processPacket(const uint8_t* data, size_t size, PS2GS& gs) {
     if (nreg == 0) nreg = 16;
     size_t off = 16;
     if (flg == 2) {
-        LOGI("GIF IMAGE: %zu byte transfer ke GS (tekstur)", size - off);
+        uint32_t tbp = (uint32_t)(gs.getTex0(1) & 0x3FFF);
+        gs.uploadTexture(data + off, size - off, tbp * 256);
+        LOGI("GIF IMAGE: %zu byte transfer ke GS (tekstur tbp=0x%X)", size - off, tbp);
         return;
     }
     for (uint32_t loop = 0; loop < nloop; loop++) {

@@ -5,6 +5,7 @@ struct GSVertex {
     int x = 0;
     int y = 0;
     uint32_t color = 0xFFFFFFFF;
+    float u = 0, v = 0;
 };
 class PS2GS {
 public:
@@ -22,6 +23,8 @@ public:
     void setXYOffset(int which, uint64_t v);
     void setScissor(int which, uint64_t v);
     uint64_t getTex0(int which) const;
+    void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
+    uint32_t sampleTex(float u, float v) const;
     int getOfx() const;
     int getOfy() const;
     const std::vector<uint32_t>& framebuffer() const;
@@ -31,5 +34,8 @@ private:
     uint64_t frame_1 = 0, frame_2 = 0, zbuf_1 = 0, zbuf_2 = 0;
     uint64_t scissor_1 = 0, scissor_2 = 0;
     int ofx = 0, ofy = 0;
+    std::vector<uint8_t> texMem;
+    int texW = 0, texH = 0;
+    uint32_t texTbp = 0;
     void setPixel(int x, int y, uint32_t color);
 };
