@@ -299,6 +299,13 @@ uint32_t PS2GS::getTrxDest() const {
     return bitbltDbp * 256 + (trxDby * w + trxDbx) * 4;
 }
 uint32_t PS2GS::getTexCbp() const { return texCbp; }
+void PS2GS::setTexclut(uint64_t v) {
+    clutCbw = (uint32_t)(v & 0x3F);
+    clutCou = (uint32_t)((v >> 6) & 0x3FF);
+    clutCov = (uint32_t)((v >> 16) & 0x3FF);
+    if (clutCbw == 0) clutCbw = 64;
+    LOGI("GS TEXCLUT: cbw=%u cou=%u cov=%u", clutCbw, clutCou, clutCov);
+}
 void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     if (!data || size == 0) return;
     if (addr >= texMem.size()) return;
@@ -307,21 +314,23 @@ void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     memcpy(texMem.data() + addr, data, n);
     if (texSet && texCbp != 0 && addr == texCbp * 256) {
         size_t entries = 256;
+        size_t start = (size_t)clutCov * clutCbw + clutCou;
+        if (start >= 256) start = 0;
         if (texCpsm == 0) {
-            for (size_t i = 0; i < entries && i * 4 + 4 <= n; i++) {
+            for (size_t i = 0; i < entries && i * 4 + 4 <= n && start + i < 256; i++) {
                 uint32_t c = 0;
                 memcpy(&c, data + i * 4, 4);
-                clut[i] = 0xFF000000 | c;
+                clut[start + i] = 0xFF000000 | c;
             }
         } else {
-            for (size_t i = 0; i < entries && i * 2 + 2 <= n; i++) {
+            for (size_t i = 0; i < entries && i * 2 + 2 <= n && start + i < 256; i++) {
                 uint16_t c = 0;
                 memcpy(&c, data + i * 2, 2);
                 uint32_t r = ((c >> 0) & 0x1F) * 255 / 31;
                 uint32_t g = ((c >> 5) & 0x1F) * 255 / 31;
                 uint32_t b = ((c >> 10) & 0x1F) * 255 / 31;
                 uint32_t a = (c & 0x8000) ? 0xFF000000 : 0x00000000;
-                clut[i] = a | (r << 16) | (g << 8) | b;
+                clut[start + i] = a | (r << 16) | (g << 8) | b;
             }
         }
         LOGI("GS CLUT dimuat %zu entri dari 0x%X cpsm=%u", entries, addr, texCpsm);
