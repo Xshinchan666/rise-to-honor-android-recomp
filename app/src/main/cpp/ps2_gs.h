@@ -56,6 +56,10 @@ public:
     void setBitbltbuf(uint64_t v);
     void setTrxpos(uint64_t v);
     void setTrxreg(uint64_t v);
+    uint32_t getTrxDbx() const;
+    uint32_t getTrxDby() const;
+    uint32_t getTrxRrw() const;
+    uint32_t getTrxRrh() const;
     void setTrxdir(uint64_t v);
     uint32_t getTrxDir() const;
     uint32_t getTrxDest() const;

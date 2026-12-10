@@ -317,6 +317,10 @@ void PS2GS::setTrxpos(uint64_t v) {
     trxDby = (uint32_t)((v >> 48) & 0x7FF);
     LOGI("GS TRXPOS: dbx=%u dby=%u", trxDbx, trxDby);
 }
+uint32_t PS2GS::getTrxDbx() const { return trxDbx; }
+uint32_t PS2GS::getTrxDby() const { return trxDby; }
+uint32_t PS2GS::getTrxRrw() const { return trxRrw; }
+uint32_t PS2GS::getTrxRrh() const { return trxRrh; }
 void PS2GS::setTrxreg(uint64_t v) {
     trxRrw = (uint32_t)(v & 0xFFF);
     trxRrh = (uint32_t)((v >> 32) & 0xFFF);
