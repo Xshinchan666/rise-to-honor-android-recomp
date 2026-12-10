@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
                 gamePad.setVisibility(View.GONE);
                 settingsScroll.setVisibility(View.VISIBLE);
             }
-            statusText.setText("Siap main.\nISO: " + isoPath + "\nBIOS: " + biosPath + "\nCheat: " + cheats + "\n" + nativeInfo);
+            statusText.setText("Siap main - VERSI FINAL.\nISO: " + isoPath + "\nBIOS: " + biosPath + "\nCheat: " + cheats + "\n" + nativeInfo);
         }
     }
 }
