@@ -79,14 +79,30 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     dma.reset();
     spu.reset();
     sif.reset();
-    sif.bind(bios);
-    gs.clear(0xFF000000);
-    driver.reset();
-    if (!cdvd.open(isoPath)) LOGI("VM FINAL: CDVD gagal dibuka");
-    if (!bootElf()) { status = "VM FINAL: bootElf gagal"; return status; }
-    if (!iso.open(isoPath)) { status = "VM FINAL: ISO tidak bisa dibuka"; return status; }
+    sif.bind("sio2man", 0x80000001);
+    sif.bind("padman", 0x80000002);
+    sif.bind("cdvdman", 0x80000003);
+    sif.bind("spu2man", 0x80000004);
+    sif.bind("mcman", 0x80000005);
+    gs.clear(0xFF111111);
+    std::vector<std::string> drvList = driver.listDrivers();
+    std::string drvPath = driver.pickDriverForGpu("");
+    if (!drvPath.empty()) driver.loadDriver(drvPath);
+    if (!cdvd.open(isoPath)) {
+        status = "VM FINAL: gagal membuka CDVD/ISO";
+        return status;
+    }
+    std::string bootElf = cdvd.getBootElf();
+    LOGI("CDVD: SYSTEM.CNF boot=%s sektor=%u", bootElf.c_str(), cdvd.getTotalSectors());
+    if (!iso.open(isoPath)) {
+        status = "VM FINAL: gagal membuka ISO";
+        return status;
+    }
     uint32_t entry = 0;
-    if (!iso.loadElfToMemory(mem, entry)) { status = "VM FINAL: loadElfToMemory gagal"; return status; }
+    if (!iso.loadElfToMemory(mem, entry)) {
+        status = "VM FINAL: gagal memuat ELF dari ISO (SYSTEM.CNF/BOOT2 tidak ditemukan)";
+        return status;
+    }
     applyCheatsToMemory();
     ee.reset(bios.isLoaded() && bios.isValid() ? bios.getEntry() : entry);
     iop.reset(0x1FC00000);
@@ -108,34 +124,15 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         }
         ran++;
     }
-    gs.drawBootPattern();
+    gs.drawBootPattern((uint32_t)ee.getPc());
     GSVertex v1{160, 80, 0xFFFF0000};
     GSVertex v2{480, 80, 0xFF00FF00};
-    GSVertex v3{320, 400, 0xFF0000FF};
+    GSVertex v3{320, 360, 0xFF0000FF};
     gs.drawTriangle(v1, v2, v3);
-    gs.drawRect(40, 40, 600, 400, 0xFF202020);
-    Vec4 a = vu1.getVf(1);
-    Vec4 b = vu1.getVf(2);
-    Vec4 c = vu1.getVf(3);
-    Vec4 col = vu1.getVf(4);
-    LOGI("VM vu1 vf1 (%.2f %.2f %.2f %.2f)", a.x, a.y, a.z, a.w);
-    if (a.x != 0 || a.y != 0 || b.x != 0 || b.y != 0) {
-        int ax = (int)(a.x * 0.5f + 320.0f);
-        int ay = (int)(a.y * 0.5f + 224.0f);
-        int bx = (int)(b.x * 0.5f + 320.0f);
-        int by = (int)(b.y * 0.5f + 224.0f);
-        int cx = (int)(c.x * 0.5f + 320.0f);
-        int cy = (int)(c.y * 0.5f + 224.0f);
-        uint32_t color = 0xFF000000 | (((uint32_t)(col.x * 255.0f) & 0xFF) << 16) | (((uint32_t)(col.y * 255.0f) & 0xFF) << 8) | ((uint32_t)(col.z * 255.0f) & 0xFF);
-        GSVertex tv1{ax, ay, color};
-        GSVertex tv2{bx, by, color};
-        GSVertex tv3{cx, cy, color};
-        gs.drawTriangle(tv1, tv2, tv3);
-    }
-    framebuffer = gs.framebuffer();
+    gs.drawRect(40, 400, 560, 8, 0xFFFFFFFF);
     char buf[1024];
-    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah, VU1 vf1 (%.2f %.2f %.2f %.2f), GS segitiga %llu, framebuffer %zu piksel, DMA %llu, SPU %llu sampel", isoPath.c_str(), entry, ee.getSteps(), ee.getPc(), iop.getSteps(), a.x, a.y, a.z, a.w, gs.getTriangles(), framebuffer.size(), dma.getTransfers(), spu.getSamples());
+    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
     status = buf;
-    LOGI("VM FINAL status: %s", status.c_str());
+    LOGI("%s", status.c_str());
     return status;
 }
