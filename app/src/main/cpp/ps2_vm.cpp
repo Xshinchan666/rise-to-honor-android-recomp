@@ -27,7 +27,7 @@ void PS2VM::feedGifPacket(const uint8_t* data, size_t size) {
     gif.processPacket(data, size, gs);
 }
 void PS2VM::pollDmac() {
-    for (int ch = 0; ch <= 4; ch++) {
+    for (int ch = 0; ch <= 6; ch++) {
         uint32_t base = 0x10008000 + (uint32_t)ch * 0x10;
         uint32_t chcr = mem.read32(base + 0x08);
         if ((chcr & 0x01000000) == 0) continue;
@@ -54,6 +54,8 @@ void PS2VM::pollDmac() {
             LOGI("DMAC ch3 SPU: %u byte dari 0x%08X ke SPU RAM (addr lanjut 0x%X)", bytes, madr, spuDmaAddr);
             continue;
         }
+        if (ch == 5) LOGI("DMAC ch5 SIF0 EE->IOP: madr=0x%08X bcr=0x%08X", madr, bcr);
+        if (ch == 6) LOGI("DMAC ch6 SIF1 IOP->EE: madr=0x%08X bcr=0x%08X", madr, bcr);
         dma.startChannel(ch, madr, bcr);
         dma.tick();
         mem.write32(base + 0x08, chcr & ~0x01000000u);
