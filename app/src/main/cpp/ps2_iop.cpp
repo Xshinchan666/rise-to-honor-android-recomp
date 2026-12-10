@@ -163,6 +163,16 @@ void PS2IOP::step() {
     nextPc = pc + 4;
     steps++;
     tickTimers();
+    if ((cop0[12] & 0x1) && !(cop0[12] & 0x2)) {
+        for (int t = 0; t < 3; t++) {
+            if (timerIrq[t]) {
+                timerIrq[t] = false;
+                LOGI("IOP timer %d interrupt -> exception", t);
+                triggerException(0, curPc);
+                break;
+            }
+        }
+    }
     uint32_t op = (instr >> 26) & 0x3F;
     uint32_t rs = (instr >> 21) & 0x1F;
     uint32_t rt = (instr >> 16) & 0x1F;
