@@ -235,6 +235,7 @@ void PS2GS::setFogcol(uint64_t v) {
     fogColor = 0xFF000000 | (uint32_t)(v & 0xFFFFFF);
     LOGI("GS FOGCOL: 0x%06X", (uint32_t)(v & 0xFFFFFF));
 }
+uint32_t PS2GS::getFogcol() const { return fogColor; }
 void PS2GS::setScanmsk(uint64_t v) {
     scanmsk = (uint32_t)(v & 0x3);
     LOGI("GS SCANMSK: %u (0=semua baris, 1=genap saja, 2=ganjil saja)", scanmsk);
