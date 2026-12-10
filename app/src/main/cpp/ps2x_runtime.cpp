@@ -54,9 +54,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rise_honor_MainActivity_nativeInit
     if (!isoPath.empty()) {
         vmStatus = gVm.boot(isoPath, biosPath, gCheats);
     } else {
-        vmStatus = "VM dari nol: menunggu ISO di /storage/emulated/0/RiseToHonor";
+        vmStatus = "VM FINAL: menunggu ISO di /storage/emulated/0/RiseToHonor";
     }
-    std::string info = "Native ps2xRuntime (dari nol): ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats + "\n" + vmStatus;
+    std::string info = "Native ps2xRuntime FINAL (dari nol): ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats + "\n" + vmStatus;
     return env->NewStringUTF(info.c_str());
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rise_honor_MainActivity_nativeButton(JNIEnv* env, jobject thiz, jstring code) {
