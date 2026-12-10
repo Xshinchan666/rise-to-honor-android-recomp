@@ -22,6 +22,9 @@ private:
     uint32_t regs[32];
     uint32_t cop0[32];
     float fpr[32];
+    bool fcc = false;
+    double getD(int i) const;
+    void setD(int i, double v);
     uint32_t hi;
     uint32_t lo;
     struct TlbEntry { uint32_t hi = 0, lo0 = 0, lo1 = 0, mask = 0; };

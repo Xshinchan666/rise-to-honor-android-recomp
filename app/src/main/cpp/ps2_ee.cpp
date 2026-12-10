@@ -6,6 +6,7 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 PS2EE::PS2EE(PS2Memory& m) : mem(m), pc(0), nextPc(0), steps(0), halted(false), hi(0), lo(0) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; fpr[i] = 0.0f; }
+    fcc = false;
     for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
 }
 void PS2EE::tlbWrite(uint32_t idx) {
@@ -37,6 +38,7 @@ void PS2EE::reset(uint32_t entry) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; fpr[i] = 0.0f; }
     hi = 0;
     lo = 0;
+    fcc = false;
     for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
     pc = entry;
     nextPc = entry + 4;
@@ -77,6 +79,20 @@ static uint32_t floatToBits(float f) {
     uint32_t b;
     memcpy(&b, &f, 4);
     return b;
+}
+double PS2EE::getD(int i) const {
+    int p = i & 0x1E;
+    uint64_t bits = ((uint64_t)floatToBits(fpr[p + 1]) << 32) | floatToBits(fpr[p]);
+    double d = 0;
+    memcpy(&d, &bits, 8);
+    return d;
+}
+void PS2EE::setD(int i, double v) {
+    int p = i & 0x1E;
+    uint64_t bits = 0;
+    memcpy(&bits, &v, 8);
+    fpr[p] = bitsToFloat((uint32_t)(bits & 0xFFFFFFFFu));
+    fpr[p + 1] = bitsToFloat((uint32_t)(bits >> 32));
 }
 void PS2EE::step() {
     if (halted) return;
@@ -183,6 +199,53 @@ void PS2EE::step() {
         uint32_t fd = (instr >> 6) & 0x1F;
         if (rs == 0x00) writeReg(rt, floatToBits(fpr[fs]));
         else if (rs == 0x04) fpr[fs] = bitsToFloat(regs[rt]);
+        else if (rs == 0x08) {
+            bool take = (rt & 0x1) ? fcc : !fcc;
+            if (take) nextPc = curPc + 4 + (imm << 2);
+        }
+        else if (rs == 0x11) {
+            switch (funct) {
+                case 0x00: setD(fd, getD(fs) + getD(ft)); break;
+                case 0x01: setD(fd, getD(fs) - getD(ft)); break;
+                case 0x02: setD(fd, getD(fs) * getD(ft)); break;
+                case 0x03: if (getD(ft) != 0.0) setD(fd, getD(fs) / getD(ft)); break;
+                case 0x04: setD(fd, sqrt(getD(fs))); break;
+                case 0x05: setD(fd, getD(fs) < 0.0 ? -getD(fs) : getD(fs)); break;
+                case 0x06: setD(fd, getD(fs)); break;
+                case 0x07: setD(fd, -getD(fs)); break;
+                case 0x0C: writeReg(fd, (uint32_t)(int32_t)round(getD(fs))); break;
+                case 0x0D: writeReg(fd, (uint32_t)(int32_t)trunc(getD(fs))); break;
+                case 0x0E: writeReg(fd, (uint32_t)(int32_t)ceil(getD(fs))); break;
+                case 0x0F: writeReg(fd, (uint32_t)(int32_t)floor(getD(fs))); break;
+                case 0x20: fpr[fd] = (float)getD(fs); break;
+                case 0x21: setD(fd, (double)fpr[fs]); break;
+                case 0x24: writeReg(fd, (uint32_t)(int32_t)getD(fs)); break;
+                case 0x30: fcc = false; break;
+                case 0x31: fcc = isnan(getD(fs)) || isnan(getD(ft)); break;
+                case 0x32: fcc = getD(fs) == getD(ft); break;
+                case 0x33: fcc = isnan(getD(fs)) || isnan(getD(ft)) || getD(fs) == getD(ft); break;
+                case 0x34: fcc = getD(fs) < getD(ft); break;
+                case 0x35: fcc = isnan(getD(fs)) || isnan(getD(ft)) || getD(fs) < getD(ft); break;
+                case 0x36: fcc = getD(fs) <= getD(ft); break;
+                case 0x37: fcc = isnan(getD(fs)) || isnan(getD(ft)) || getD(fs) <= getD(ft); break;
+                case 0x38: fcc = false; break;
+                case 0x39: fcc = !(getD(fs) < getD(ft) || getD(fs) == getD(ft) || getD(fs) > getD(ft)); break;
+                case 0x3A: fcc = getD(fs) == getD(ft); break;
+                case 0x3B: fcc = !(getD(fs) < getD(ft) || getD(fs) > getD(ft)); break;
+                case 0x3C: fcc = getD(fs) < getD(ft); break;
+                case 0x3D: fcc = !(getD(fs) >= getD(ft)); break;
+                case 0x3E: fcc = getD(fs) <= getD(ft); break;
+                case 0x3F: fcc = !(getD(fs) > getD(ft)); break;
+                default: break;
+            }
+        }
+        else if (rs == 0x14) {
+            switch (funct) {
+                case 0x20: fpr[fd] = (float)(int32_t)regs[fs]; break;
+                case 0x21: setD(fd, (double)(int32_t)regs[fs]); break;
+                default: break;
+            }
+        }
         else if (rs == 0x10) {
             switch (funct) {
                 case 0x00: fpr[fd] = fpr[fs] + fpr[ft]; break;
