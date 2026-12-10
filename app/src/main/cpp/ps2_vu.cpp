@@ -125,6 +125,12 @@ void PS2VU::step() {
         case 0x31: vf[fd].x = vf[fs].x * q + acc.x; vf[fd].y = vf[fs].y * q + acc.y; vf[fd].z = vf[fs].z * q + acc.z; vf[fd].w = vf[fs].w * q + acc.w; break;
         case 0x32: vf[fd] = vf[fs]; break;
         case 0x33: vf[fd] = acc; break;
+        case 0x36: vi[fd] = vi[fs] + vi[ft]; break;
+        case 0x37: vi[fd] = vi[fs] - vi[ft]; break;
+        case 0x38: vi[fd] = vi[fs] + (uint32_t)(int32_t)(int16_t)((instr & 0x7FF) | ((instr & 0x400) ? 0xFFFFF800u : 0u)); break;
+        case 0x39: vi[fd] = vi[fs] & vi[ft]; break;
+        case 0x3A: vi[fd] = vi[fs] | vi[ft]; break;
+        case 0x3B: vi[fd] = vi[fs] ^ vi[ft]; break;
         case 0x34: vf[fd] = vf[fs]; break;
         case 0x35: vf[fd] = acc; break;
         case 0x3F: halted = true; break;
