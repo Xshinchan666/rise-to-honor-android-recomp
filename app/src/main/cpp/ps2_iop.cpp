@@ -4,7 +4,24 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 PS2IOP::PS2IOP(PS2Memory& m) : mem(m), pc(0), nextPc(0), steps(0), halted(false) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; }
+    for (int i = 0; i < 3; i++) { timerCount[i] = 0; timerTarget[i] = 0; timerMode[i] = 0; timerIrq[i] = false; }
 }
+void PS2IOP::tickTimers() {
+    for (int t = 0; t < 3; t++) {
+        if ((timerMode[t] & 0x1) == 0) continue;
+        timerCount[t]++;
+        if (timerTarget[t] != 0 && timerCount[t] >= timerTarget[t]) {
+            timerIrq[t] = true;
+            if (timerMode[t] & 0x2) timerCount[t] = 0;
+            LOGI("IOP timer %d mencapai target %u", t, timerTarget[t]);
+        }
+    }
+}
+void PS2IOP::setTimerTarget(int t, uint32_t v) { if (t >= 0 && t < 3) timerTarget[t] = v; }
+void PS2IOP::setTimerMode(int t, uint32_t v) { if (t >= 0 && t < 3) timerMode[t] = v; }
+uint32_t PS2IOP::getTimerCount(int t) const { return (t >= 0 && t < 3) ? timerCount[t] : 0; }
+bool PS2IOP::getTimerIrq(int t) const { return (t >= 0 && t < 3) ? timerIrq[t] : false; }
+void PS2IOP::clearTimerIrq(int t) { if (t >= 0 && t < 3) timerIrq[t] = false; }
 void PS2IOP::triggerException(uint32_t excCode, uint32_t epc) {
     cop0[14] = epc;
     cop0[13] = (cop0[13] & ~0x7Cu) | ((excCode & 0x1F) << 2);
@@ -14,6 +31,7 @@ void PS2IOP::triggerException(uint32_t excCode, uint32_t epc) {
 }
 void PS2IOP::reset(uint32_t entry) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; }
+    for (int i = 0; i < 3; i++) { timerCount[i] = 0; timerTarget[i] = 0; timerMode[i] = 0; timerIrq[i] = false; }
     pc = entry;
     nextPc = entry + 4;
     steps = 0;
@@ -132,6 +150,7 @@ void PS2IOP::step() {
     pc = nextPc;
     nextPc = pc + 4;
     steps++;
+    tickTimers();
     uint32_t op = (instr >> 26) & 0x3F;
     uint32_t rs = (instr >> 21) & 0x1F;
     uint32_t rt = (instr >> 16) & 0x1F;

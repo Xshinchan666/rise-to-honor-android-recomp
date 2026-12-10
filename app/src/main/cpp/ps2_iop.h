@@ -10,6 +10,11 @@ public:
     void reset(uint32_t entry);
     void step();
     uint32_t getPc() const;
+    void setTimerTarget(int t, uint32_t v);
+    void setTimerMode(int t, uint32_t v);
+    uint32_t getTimerCount(int t) const;
+    bool getTimerIrq(int t) const;
+    void clearTimerIrq(int t);
     uint64_t getSteps() const;
     bool isHalted() const;
     bool loadModule(const std::string& name);
@@ -30,6 +35,11 @@ private:
     PS2Memory& mem;
     uint32_t regs[32];
     uint32_t cop0[32];
+    uint32_t timerCount[3];
+    uint32_t timerTarget[3];
+    uint32_t timerMode[3];
+    bool timerIrq[3];
+    void tickTimers();
     void triggerException(uint32_t excCode, uint32_t epc);
     uint32_t pc;
     uint32_t nextPc;
