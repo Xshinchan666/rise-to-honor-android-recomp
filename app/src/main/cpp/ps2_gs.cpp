@@ -199,6 +199,17 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                     pix = 0xFF000000 | (((r * tr / 255) & 0xFF) << 16) | (((g * tg / 255) & 0xFF) << 8) | ((bl * tb / 255) & 0xFF);
                     sa = sa * ((tex >> 24) & 0xFF) / 255;
                 }
+                float ff = a.fog * f0 + b.fog * f1 + c.fog * f2;
+                if (ff > 0) {
+                    float k = ff / 255.0f;
+                    if (k > 1) k = 1;
+                    uint32_t pr = (pix >> 16) & 0xFF, pg = (pix >> 8) & 0xFF, pb = pix & 0xFF;
+                    uint32_t fr = (fogColor >> 16) & 0xFF, fg = (fogColor >> 8) & 0xFF, fb = fogColor & 0xFF;
+                    pr = (uint32_t)(pr * (1 - k) + fr * k);
+                    pg = (uint32_t)(pg * (1 - k) + fg * k);
+                    pb = (uint32_t)(pb * (1 - k) + fb * k);
+                    pix = 0xFF000000 | (pr << 16) | (pg << 8) | pb;
+                }
                 uint32_t zz = (uint32_t)(a.z * f0 + b.z * f1 + c.z * f2);
                 bool skip = false;
                 uint32_t out = applyBlend(x, y, pix, sa, skip);
@@ -206,6 +217,10 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
             }
         }
     }
+}
+void PS2GS::setFogcol(uint64_t v) {
+    fogColor = 0xFF000000 | (uint32_t)(v & 0xFFFFFF);
+    LOGI("GS FOGCOL: 0x%06X", (uint32_t)(v & 0xFFFFFF));
 }
 void PS2GS::setTex0(int which, uint64_t v) {
     if (which == 1) tex0_1 = v; else tex0_2 = v;
