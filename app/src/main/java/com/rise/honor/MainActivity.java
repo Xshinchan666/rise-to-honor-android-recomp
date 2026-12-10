@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         if (!dir.exists()) {
             dir.mkdirs();
         }
-        File biosDest = new File(dir, "bios.bin"); if (!biosDest.exists()) { try { InputStream ain = getAssets().open("bios.bin"); OutputStream aout = new FileOutputStream(biosDest); byte[] abuf = new byte[8192]; int alen; while ((alen = ain.read(abuf)) > 0) aout.write(abuf, 0, alen); aout.close(); ain.close(); } catch (Exception ignored) {} } String isoPath = "";
+        File biosDest = new File(dir, "bios.bin"); if (!biosDest.exists()) { try { InputStream ain = getAssets().open("bios.bin"); OutputStream aout = new FileOutputStream(biosDest); byte[] abuf = new byte[8192]; int alen; while ((alen = ain.read(abuf)) > 0) aout.write(abuf, 0, alen); aout.close(); ain.close(); } catch (Exception ignored) {} } File drvDir = new File(dir, "drivers"); if (!drvDir.exists()) drvDir.mkdirs(); try { String[] drvAssets = getAssets().list("drivers"); if (drvAssets != null) { for (String an : drvAssets) { File dd = new File(drvDir, an); if (dd.exists()) continue; InputStream din = getAssets().open("drivers/" + an); OutputStream dout = new FileOutputStream(dd); byte[] dbuf = new byte[8192]; int dlen; while ((dlen = din.read(dbuf)) > 0) dout.write(dbuf, 0, dlen); dout.close(); din.close(); } } } catch (Exception ignored) {} String isoPath = "";
         String biosPath = "";
         File[] files = dir.listFiles();
         if (files != null) {
