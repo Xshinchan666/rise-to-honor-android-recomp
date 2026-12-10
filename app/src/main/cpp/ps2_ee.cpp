@@ -240,6 +240,7 @@ void PS2EE::step() {
         else if (rs == 0x08) {
             bool take = (rt & 0x1) ? fcc : !fcc;
             if (take) nextPc = curPc + 4 + (imm << 2);
+            else if (rt == 0x02 || rt == 0x03) { pc = curPc + 8; nextPc = curPc + 12; }
         }
         else if (rs == 0x11) {
             switch (funct) {
