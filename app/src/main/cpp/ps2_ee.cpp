@@ -21,6 +21,7 @@ void PS2EE::writeReg(int i, uint32_t v) {
     if (i != 0) regs[i] = v;
 }
 uint32_t PS2EE::getPc() const { return pc; }
+void PS2EE::setPc(uint32_t v) { pc = v; nextPc = v + 4; }
 uint32_t PS2EE::getReg(int i) const { return (i >= 0 && i < 32) ? regs[i] : 0; }
 void PS2EE::setReg(int i, uint32_t v) { writeReg(i, v); }
 uint64_t PS2EE::getSteps() const { return steps; }

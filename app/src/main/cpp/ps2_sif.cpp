@@ -5,7 +5,10 @@
 void PS2Sif::reset() {
     bound.clear();
     calls = 0;
+    padButtons = 0xFFFF;
 }
+void PS2Sif::setPadButtons(uint16_t buttons) { padButtons = buttons; }
+uint16_t PS2Sif::getPadButtons() const { return padButtons; }
 bool PS2Sif::bind(const std::string& name, uint32_t rpcId) {
     for (const auto& b : bound) {
         if (b.rpcId == rpcId) return true;
@@ -23,6 +26,9 @@ bool PS2Sif::call(uint32_t rpcId, uint32_t funcNo) {
         if (b.rpcId == rpcId) {
             b.funcNo = funcNo;
             calls++;
+            if (b.name == "padman" && funcNo == 1) {
+                LOGI("SIF padman baca: tombol=0x%04X", padButtons);
+            }
             return true;
         }
     }

@@ -13,10 +13,13 @@ public:
     bool bind(const std::string& name, uint32_t rpcId);
     bool call(uint32_t rpcId, uint32_t funcNo);
     void tick();
+    void setPadButtons(uint16_t buttons);
+    uint16_t getPadButtons() const;
     uint32_t getBoundCount() const;
     uint32_t getCalls() const;
     std::string getBoundNames() const;
 private:
     std::vector<SifRpc> bound;
     uint32_t calls = 0;
+    uint16_t padButtons = 0xFFFF;
 };

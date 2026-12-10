@@ -10,6 +10,7 @@ public:
     bool readSector(uint32_t lba, uint8_t* out);
     std::string getSystemCnf();
     std::string getBootElf();
+    std::vector<uint8_t> readFile(const std::string& name);
     std::vector<std::string> listRootFiles();
     uint32_t getTotalSectors() const;
     void close();

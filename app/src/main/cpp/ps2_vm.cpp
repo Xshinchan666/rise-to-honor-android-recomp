@@ -16,6 +16,7 @@ void PS2VM::applyCheat(const std::string& cheats) {
 }
 void PS2VM::pressButton(const std::string& code) {
     pad.press(code);
+    sif.setPadButtons(pad.getButtons());
     LOGI("Tombol game: %s pad=0x%04X", code.c_str(), pad.getButtons());
 }
 std::string PS2VM::getStatus() const { return status; }
@@ -23,6 +24,17 @@ const std::vector<uint32_t>& PS2VM::getFramebuffer() const { return gs.framebuff
 void PS2VM::generateAudio(int16_t* out, int count) { spu.generateSamples(out, count); }
 void PS2VM::feedGifPacket(const uint8_t* data, size_t size) {
     gif.processPacket(data, size, gs);
+}
+void PS2VM::pollDmac() {
+    uint32_t base = 0x10008000 + 2 * 0x10;
+    uint32_t chcr = mem.read32(base + 0x08);
+    if ((chcr & 0x01000000) == 0) return;
+    uint32_t madr = mem.read32(base + 0x00);
+    uint32_t bcr = mem.read32(base + 0x04);
+    dma.startChannel(2, madr, bcr);
+    dma.tick();
+    mem.write32(base + 0x08, chcr & ~0x01000000u);
+    LOGI("DMAC ch2 dipicu EE/IOP: madr=0x%08X bcr=0x%08X", madr, bcr);
 }
 void PS2VM::runFrame() {
     if (ee.isHalted()) return;
@@ -38,11 +50,13 @@ void PS2VM::runFrame() {
             sif.tick();
         }
         if ((ran % 1000) == 0) {
+            pollDmac();
             dma.tick();
             spu.tick();
         }
         ran++;
     }
+    sif.setPadButtons(pad.getButtons());
     while (dma.hasGifPacket()) {
         std::vector<uint8_t> pkt = dma.takeGifPacket();
         feedGifPacket(pkt.data(), pkt.size());
@@ -104,6 +118,10 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     }
     std::string bootElf = cdvd.getBootElf();
     LOGI("CDVD: SYSTEM.CNF boot=%s sektor=%u", bootElf.c_str(), cdvd.getTotalSectors());
+    if (!bootElf.empty()) {
+        std::vector<uint8_t> elfData = cdvd.readFile(bootElf);
+        LOGI("CDVD: file boot %s terbaca %zu byte", bootElf.c_str(), elfData.size());
+    }
     if (!iso.open(isoPath)) {
         status = "VM FINAL: gagal membuka ISO";
         return status;
@@ -129,10 +147,21 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
             sif.tick();
         }
         if ((ran % 1000) == 0) {
+            pollDmac();
             dma.tick();
             spu.tick();
         }
         ran++;
+    }
+    if (ee.getPc() >= 0xBFC00000 && entry != 0) {
+        LOGI("BIOS boot selesai, lompat ke ELF entry=0x%08X", entry);
+        ee.setPc(entry);
+        uint64_t extra = 0;
+        while (extra < 100000 && !ee.isHalted()) {
+            ee.step();
+            if ((extra % 1000) == 0) { pollDmac(); dma.tick(); }
+            extra++;
+        }
     }
     gs.drawBootPattern((uint32_t)ee.getPc());
     GSVertex v1{160, 80, 0xFFFF0000};

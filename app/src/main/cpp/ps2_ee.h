@@ -8,6 +8,7 @@ public:
     void reset(uint32_t entry);
     void step();
     uint32_t getPc() const;
+    void setPc(uint32_t pc);
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
     uint64_t getSteps() const;

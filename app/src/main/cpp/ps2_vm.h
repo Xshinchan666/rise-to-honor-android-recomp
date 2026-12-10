@@ -46,4 +46,5 @@ private:
     std::string status;
     std::string cheatList;
     void applyCheatsToMemory();
+    void pollDmac();
 };

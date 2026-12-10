@@ -83,6 +83,9 @@ std::vector<uint8_t> PS2Cdvd::readFileByName(const std::string& name) {
     }
     return data;
 }
+std::vector<uint8_t> PS2Cdvd::readFile(const std::string& name) {
+    return readFileByName(name);
+}
 std::string PS2Cdvd::getSystemCnf() {
     std::vector<uint8_t> data = readFileByName("SYSTEM.CNF");
     if (data.empty()) return "";
