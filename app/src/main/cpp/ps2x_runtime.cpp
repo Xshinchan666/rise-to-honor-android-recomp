@@ -59,6 +59,16 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rise_honor_MainActivity_nativeInit
     std::string info = "Native ps2xRuntime FINAL (dari nol): ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats + "\n" + vmStatus;
     return env->NewStringUTF(info.c_str());
 }
+extern "C" JNIEXPORT jshortArray JNICALL
+Java_com_rise_honor_MainActivity_nativeGetAudioSamples(JNIEnv* env, jobject thiz, jint count) {
+    if (count <= 0 || count > 65536) count = 4096;
+    std::vector<int16_t> samples((size_t)count);
+    gVm.generateAudio(samples.data(), (int)count);
+    jshortArray arr = env->NewShortArray(count);
+    if (arr == nullptr) return nullptr;
+    env->SetShortArrayRegion(arr, 0, count, samples.data());
+    return arr;
+}
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_rise_honor_MainActivity_nativeGetFrame(JNIEnv* env, jobject thiz) {
     const std::vector<uint32_t>& fb = gVm.getFramebuffer();
