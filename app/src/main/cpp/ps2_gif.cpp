@@ -3,6 +3,49 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
+    switch (regId) {
+        case 0x00: {
+            primType = (uint32_t)(v0 & 0x7);
+            verts.clear();
+            break;
+        }
+        case 0x01: {
+            uint32_t rr = (uint32_t)(v0 & 0xFF);
+            uint32_t gg = (uint32_t)((v0 >> 8) & 0xFF);
+            uint32_t bb = (uint32_t)((v0 >> 16) & 0xFF);
+            uint32_t aa = (uint32_t)((v0 >> 24) & 0xFF);
+            curColor = (aa << 24) | (rr << 16) | (gg << 8) | bb;
+            if ((curColor >> 24) == 0) curColor |= 0xFF000000;
+            break;
+        }
+        case 0x05:
+        case 0x04: {
+            int x = (int)(((int)(v0 & 0xFFFF) - gs.getOfx()) >> 4);
+            int y = (int)(((int)((v0 >> 16) & 0xFFFF) - gs.getOfy()) >> 4);
+            GSVertex v;
+            v.x = x;
+            v.y = y;
+            v.color = curColor;
+            addVertex(v, gs);
+            break;
+        }
+        case 0x06: gs.setTex0(1, v0); break;
+        case 0x07: gs.setTex0(2, v0); break;
+        case 0x14: gs.setTex1(1, v0); break;
+        case 0x15: gs.setTex1(2, v0); break;
+        case 0x18: gs.setXYOffset(1, v0); break;
+        case 0x19: gs.setXYOffset(2, v0); break;
+        case 0x40: gs.setScissor(1, v0); break;
+        case 0x41: gs.setScissor(2, v0); break;
+        case 0x4C: gs.setFrame(1, v0); break;
+        case 0x4D: gs.setFrame(2, v0); break;
+        case 0x4E: gs.setZbuf(1, v0); break;
+        case 0x4F: gs.setZbuf(2, v0); break;
+        case 0x61: LOGI("GIF FINISH"); break;
+        default: break;
+    }
+}
 uint64_t PS2Gif::getPackets() const { return packets; }
 uint64_t PS2Gif::getTriangles() const { return triangles; }
 void PS2Gif::flushTriangle(PS2GS& gs) {
@@ -52,6 +95,7 @@ void PS2Gif::processPacket(const uint8_t* data, size_t size, PS2GS& gs) {
     if (nreg == 0) nreg = 16;
     size_t off = 16;
     if (flg == 2) {
+        LOGI("GIF IMAGE: %zu byte transfer ke GS (tekstur)", size - off);
         return;
     }
     for (uint32_t loop = 0; loop < nloop; loop++) {
@@ -64,37 +108,13 @@ void PS2Gif::processPacket(const uint8_t* data, size_t size, PS2GS& gs) {
                 memcpy(&v0, data + off, 8);
                 memcpy(&v1, data + off + 8, 8);
                 off += 16;
-                switch (regId) {
-                    case 0x00: {
-                        primType = (uint32_t)(v0 & 0x7);
-                        verts.clear();
-                        break;
-                    }
-                    case 0x01: {
-                        uint32_t rr = (uint32_t)(v0 & 0xFF);
-                        uint32_t gg = (uint32_t)((v0 >> 8) & 0xFF);
-                        uint32_t bb = (uint32_t)((v0 >> 16) & 0xFF);
-                        uint32_t aa = (uint32_t)((v0 >> 24) & 0xFF);
-                        curColor = (aa << 24) | (rr << 16) | (gg << 8) | bb;
-                        if ((curColor >> 24) == 0) curColor |= 0xFF000000;
-                        break;
-                    }
-                    case 0x05:
-                    case 0x04: {
-                        int x = (int)((v0 & 0xFFFF) >> 4);
-                        int y = (int)(((v0 >> 16) & 0xFFFF) >> 4);
-                        GSVertex v;
-                        v.x = x;
-                        v.y = y;
-                        v.color = curColor;
-                        addVertex(v, gs);
-                        break;
-                    }
-                    default: break;
-                }
+                handleReg(regId, v0, v1, gs);
             } else {
                 if (off + 8 > size) return;
+                uint64_t v0 = 0;
+                memcpy(&v0, data + off, 8);
                 off += 8;
+                handleReg(regId, v0, 0, gs);
             }
         }
         if (eop) break;

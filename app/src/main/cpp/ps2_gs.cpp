@@ -1,5 +1,8 @@
 #include "ps2_gs.h"
 #include <algorithm>
+#include <android/log.h>
+#define LOG_TAG "ps2xRuntime"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0) {}
 void PS2GS::clear(uint32_t color) {
     for (size_t i = 0; i < fb.size(); i++) fb[i] = color;
@@ -53,4 +56,33 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
         }
     }
 }
+void PS2GS::setTex0(int which, uint64_t v) {
+    if (which == 1) tex0_1 = v; else tex0_2 = v;
+    uint32_t tbp = (uint32_t)(v & 0x3FFF);
+    uint32_t tbw = (uint32_t)((v >> 14) & 0x3F);
+    uint32_t psm = (uint32_t)((v >> 20) & 0x3F);
+    LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u", which, tbp, tbw, psm);
+}
+void PS2GS::setTex1(int which, uint64_t v) {
+    if (which == 1) tex1_1 = v; else tex1_2 = v;
+    LOGI("GS TEX1_%d: 0x%llX", which, (unsigned long long)v);
+}
+void PS2GS::setFrame(int which, uint64_t v) {
+    if (which == 1) frame_1 = v; else frame_2 = v;
+    LOGI("GS FRAME_%d: fbp=0x%X fbw=%u psm=%u", which, (uint32_t)(v & 0x1FF), (uint32_t)((v >> 16) & 0x3F), (uint32_t)((v >> 24) & 0x3F));
+}
+void PS2GS::setZbuf(int which, uint64_t v) {
+    if (which == 1) zbuf_1 = v; else zbuf_2 = v;
+}
+void PS2GS::setXYOffset(int which, uint64_t v) {
+    ofx = (int)(v & 0xFFFF);
+    ofy = (int)((v >> 16) & 0xFFFF);
+    LOGI("GS XYOFFSET_%d: ofx=%d ofy=%d", which, ofx, ofy);
+}
+void PS2GS::setScissor(int which, uint64_t v) {
+    if (which == 1) scissor_1 = v; else scissor_2 = v;
+}
+uint64_t PS2GS::getTex0(int which) const { return which == 1 ? tex0_1 : tex0_2; }
+int PS2GS::getOfx() const { return ofx; }
+int PS2GS::getOfy() const { return ofy; }
 const std::vector<uint32_t>& PS2GS::framebuffer() const { return fb; }

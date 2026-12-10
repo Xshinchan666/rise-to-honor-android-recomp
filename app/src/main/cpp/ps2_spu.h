@@ -10,6 +10,8 @@ public:
     void keyOn(int voice);
     void keyOff(int voice);
     void setVolume(int voice, uint16_t left, uint16_t right);
+    void setVoiceAddr(int voice, uint32_t addr);
+    void upload(const uint8_t* data, size_t size, uint32_t offset);
     void tick();
     uint64_t getTicks() const;
     void generateSamples(int16_t* out, int count);
@@ -19,4 +21,6 @@ private:
     uint32_t keyOnMask;
     uint64_t ticks;
     double phase;
+    uint32_t voiceAddr[24];
+    uint32_t voicePos[24];
 };

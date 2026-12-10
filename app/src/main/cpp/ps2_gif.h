@@ -16,4 +16,5 @@ private:
     std::vector<GSVertex> verts;
     void flushTriangle(PS2GS& gs);
     void addVertex(GSVertex v, PS2GS& gs);
+    void handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs);
 };

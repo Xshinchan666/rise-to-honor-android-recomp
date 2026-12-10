@@ -44,6 +44,10 @@ void PS2VU::step() {
         case 0x03: vf[fd] = vf[fs]; break;
         case 0x04: vf[fd].x = vf[fs].x * vf[ft].x + vf[fd].x; vf[fd].y = vf[fs].y * vf[ft].y + vf[fd].y; vf[fd].z = vf[fs].z * vf[ft].z + vf[fd].z; vf[fd].w = vf[fs].w * vf[ft].w + vf[fd].w; break;
         case 0x05: vf[fd].x = -vf[fs].x; vf[fd].y = -vf[fs].y; vf[fd].z = -vf[fs].z; vf[fd].w = -vf[fs].w; break;
+        case 0x06: vf[fd].x = vf[fs].x < 0 ? -vf[fs].x : vf[fs].x; vf[fd].y = vf[fs].y < 0 ? -vf[fs].y : vf[fs].y; vf[fd].z = vf[fs].z < 0 ? -vf[fs].z : vf[fs].z; vf[fd].w = vf[fs].w < 0 ? -vf[fs].w : vf[fs].w; break;
+        case 0x07: vf[fd].x = vf[fs].x < vf[ft].x ? vf[fs].x : vf[ft].x; vf[fd].y = vf[fs].y < vf[ft].y ? vf[fs].y : vf[ft].y; vf[fd].z = vf[fs].z < vf[ft].z ? vf[fs].z : vf[ft].z; vf[fd].w = vf[fs].w < vf[ft].w ? vf[fs].w : vf[ft].w; break;
+        case 0x08: vf[fd].x = vf[fs].x > vf[ft].x ? vf[fs].x : vf[ft].x; vf[fd].y = vf[fs].y > vf[ft].y ? vf[fs].y : vf[ft].y; vf[fd].z = vf[fs].z > vf[ft].z ? vf[fs].z : vf[ft].z; vf[fd].w = vf[fs].w > vf[ft].w ? vf[fs].w : vf[ft].w; break;
+        case 0x09: vf[fd].x = vf[fs].x + vf[ft].w; vf[fd].y = vf[fs].y + vf[ft].w; vf[fd].z = vf[fs].z + vf[ft].w; vf[fd].w = vf[fs].w + vf[ft].w; break;
         case 0x3F: halted = true; break;
         default: break;
     }
