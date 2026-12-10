@@ -272,6 +272,8 @@ void PS2GS::setFrame(int which, uint64_t v) {
     if (which == 1) frame_1 = v; else frame_2 = v;
     LOGI("GS FRAME_%d: fbp=0x%X fbw=%u psm=%u", which, (uint32_t)(v & 0x1FF), (uint32_t)((v >> 16) & 0x3F), (uint32_t)((v >> 24) & 0x3F));
 }
+uint64_t PS2GS::getFrame(int which) const { return which == 1 ? frame_1 : frame_2; }
+uint64_t PS2GS::getZbuf(int which) const { return which == 1 ? zbuf_1 : zbuf_2; }
 void PS2GS::setZbuf(int which, uint64_t v) {
     if (which == 1) zbuf_1 = v; else zbuf_2 = v;
     zTest = (int)((v >> 32) & 0x3);

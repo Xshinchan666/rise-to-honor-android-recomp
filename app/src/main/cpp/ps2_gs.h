@@ -29,6 +29,8 @@ public:
     void setClamp(int which, uint64_t v);
     void setTex1(int which, uint64_t v);
     void setFrame(int which, uint64_t v);
+    uint64_t getFrame(int which) const;
+    uint64_t getZbuf(int which) const;
     void setDispfb1(uint32_t v);
     void setDispfb2(uint32_t v);
     uint32_t getDispfb1() const;
