@@ -7,6 +7,7 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
     switch (regId) {
         case 0x00: {
             primType = (uint32_t)(v0 & 0x7);
+            gs.setPrimFlags(v0);
             verts.clear();
             break;
         }

@@ -134,6 +134,7 @@ uint32_t PS2GS::applyBlend(int x, int y, uint32_t src, uint32_t srcA, bool& skip
             if (afail == 0) { skip = true; return src; }
         }
     }
+    if (!primAbe) return src;
     if (alphaReg == 0) return src;
     size_t idx = (size_t)y * WIDTH + x;
     if (idx >= fbBack.size()) return src;
@@ -188,12 +189,18 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                 uint32_t r0 = (a.color >> 16) & 0xFF, g0 = (a.color >> 8) & 0xFF, b0 = a.color & 0xFF;
                 uint32_t r1 = (b.color >> 16) & 0xFF, g1 = (b.color >> 8) & 0xFF, b1 = b.color & 0xFF;
                 uint32_t r2 = (c.color >> 16) & 0xFF, g2 = (c.color >> 8) & 0xFF, b2 = c.color & 0xFF;
-                uint32_t r = (uint32_t)(r0 * f0 + r1 * f1 + r2 * f2);
-                uint32_t g = (uint32_t)(g0 * f0 + g1 * f1 + g2 * f2);
-                uint32_t bl = (uint32_t)(b0 * f0 + b1 * f1 + b2 * f2);
+                uint32_t r, g, bl, sa;
+                if (primIip) {
+                    r = (uint32_t)(r0 * f0 + r1 * f1 + r2 * f2);
+                    g = (uint32_t)(g0 * f0 + g1 * f1 + g2 * f2);
+                    bl = (uint32_t)(b0 * f0 + b1 * f1 + b2 * f2);
+                    sa = (uint32_t)(((a.color >> 24) & 0xFF) * f0 + ((b.color >> 24) & 0xFF) * f1 + ((c.color >> 24) & 0xFF) * f2);
+                } else {
+                    r = r0; g = g0; bl = b0;
+                    sa = (a.color >> 24) & 0xFF;
+                }
                 uint32_t pix = 0xFF000000 | (r << 16) | (g << 8) | bl;
-                uint32_t sa = (uint32_t)(((a.color >> 24) & 0xFF) * f0 + ((b.color >> 24) & 0xFF) * f1 + ((c.color >> 24) & 0xFF) * f2);
-                if (texTbp != 0) {
+                if (primTme && texTbp != 0) {
                     float uu = a.u * f0 + b.u * f1 + c.u * f2;
                     float vv = a.v * f0 + b.v * f1 + c.v * f2;
                     uint32_t tex = sampleTex(uu, vv);
@@ -202,7 +209,7 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                     sa = sa * ((tex >> 24) & 0xFF) / 255;
                 }
                 float ff = a.fog * f0 + b.fog * f1 + c.fog * f2;
-                if (ff > 0) {
+                if (primFge && ff > 0) {
                     float k = ff / 255.0f;
                     if (k > 1) k = 1;
                     uint32_t pr = (pix >> 16) & 0xFF, pg = (pix >> 8) & 0xFF, pb = pix & 0xFF;
@@ -227,6 +234,12 @@ void PS2GS::setFogcol(uint64_t v) {
 void PS2GS::setScanmsk(uint64_t v) {
     scanmsk = (uint32_t)(v & 0x3);
     LOGI("GS SCANMSK: %u (0=semua baris, 1=genap saja, 2=ganjil saja)", scanmsk);
+}
+void PS2GS::setPrimFlags(uint64_t v) {
+    primIip = (v >> 3) & 0x1;
+    primTme = (v >> 4) & 0x1;
+    primFge = (v >> 5) & 0x1;
+    primAbe = (v >> 6) & 0x1;
 }
 void PS2GS::setTex0(int which, uint64_t v) {
     if (which == 1) tex0_1 = v; else tex0_2 = v;
