@@ -22,6 +22,7 @@ public:
     PS2VM();
     std::string boot(const std::string& isoPath, const std::string& biosPath, const std::string& cheats);
     std::string getStatus() const;
+    void setSpuDmaAddr(uint32_t a);
     void applyCheat(const std::string& cheats);
     void pressButton(const std::string& code);
     const std::vector<uint32_t>& getFramebuffer() const;
@@ -49,6 +50,7 @@ private:
     std::string cheatList;
     uint64_t frameCount = 0;
     uint32_t elfEntry = 0;
+    uint32_t spuDmaAddr = 0;
     void applyCheatsToMemory();
     void pollDmac();
     void pollVif();

@@ -42,6 +42,18 @@ void PS2VM::pollDmac() {
             LOGI("DMAC ch4 CDVD: %u sektor dari LBA %u ke 0x%08X (terbaca %u)", sectors, lba, madr, done);
             continue;
         }
+        if (ch == 3) {
+            uint32_t words = bcr & 0xFFFF;
+            if (words == 0) words = 1;
+            uint32_t bytes = words * 4;
+            std::vector<uint8_t> buf(bytes);
+            mem.readBlock(madr, buf.data(), bytes);
+            spu.upload(buf.data(), bytes, spuDmaAddr);
+            spuDmaAddr = (spuDmaAddr + bytes) % 524288;
+            mem.write32(base + 0x08, chcr & ~0x01000000u);
+            LOGI("DMAC ch3 SPU: %u byte dari 0x%08X ke SPU RAM (addr lanjut 0x%X)", bytes, madr, spuDmaAddr);
+            continue;
+        }
         dma.startChannel(ch, madr, bcr);
         dma.tick();
         mem.write32(base + 0x08, chcr & ~0x01000000u);
@@ -178,6 +190,7 @@ void PS2VM::fireVsync() {
     }
 }
 uint64_t PS2VM::getFrameCount() const { return frameCount; }
+void PS2VM::setSpuDmaAddr(uint32_t a) { spuDmaAddr = a % 524288; }
 void PS2VM::runFrame() {
     if (ee.isHalted()) return;
     gs.clear(0xFF111111);
