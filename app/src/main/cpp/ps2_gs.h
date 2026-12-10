@@ -23,6 +23,7 @@ public:
     void drawPoint(GSVertex v);
     void drawRect(int x, int y, int w, int h, uint32_t color);
     void setTex0(int which, uint64_t v);
+    uint64_t getTex1(int which) const;
     void setFogcol(uint64_t v);
     void setTexclut(uint64_t v);
     void setClamp(int which, uint64_t v);

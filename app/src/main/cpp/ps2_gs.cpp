@@ -261,6 +261,7 @@ void PS2GS::setTex0(int which, uint64_t v) {
         if (texW <= 0 || texW > 1024) texW = 256;
         if (texH <= 0 || texH > 1024) texH = 256;
     }
+uint64_t PS2GS::getTex1(int which) const { return which == 1 ? tex1_1 : tex1_2; }
     LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u tw=%d th=%d cbp=0x%X cpsm=%u", which, tbp, tbw, psm, texW, texH, (uint32_t)((v >> 37) & 0x3FFF), (uint32_t)((v >> 51) & 0xF));
 }
 void PS2GS::setTex1(int which, uint64_t v) {
