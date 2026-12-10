@@ -12,8 +12,11 @@ public:
     void setVolume(int voice, uint16_t left, uint16_t right);
     void tick();
     uint64_t getTicks() const;
+    void generateSamples(int16_t* out, int count);
+    int getActiveVoices() const;
 private:
     std::vector<uint8_t> spuRam;
     uint32_t keyOnMask;
     uint64_t ticks;
+    double phase;
 };
