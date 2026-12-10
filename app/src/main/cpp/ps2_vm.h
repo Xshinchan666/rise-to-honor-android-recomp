@@ -1,7 +1,12 @@
 #pragma once
 #include "ps2_memory.h"
 #include "ps2_ee.h"
+#include "ps2_iop.h"
 #include "ps2_iso.h"
+#include "ps2_dma.h"
+#include "ps2_spu.h"
+#include "ps2_pad.h"
+#include "ps2_gs.h"
 #include <string>
 class PS2VM {
 public:
@@ -13,7 +18,12 @@ public:
 private:
     PS2Memory mem;
     PS2EE ee;
+    PS2IOP iop;
     PS2Iso iso;
+    PS2DMA dma;
+    PS2SPU spu;
+    PS2Pad pad;
+    PS2GS gs;
     std::string status;
     std::string cheatList;
     void applyCheatsToMemory();
