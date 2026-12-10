@@ -6,6 +6,7 @@ struct GSVertex {
     int y = 0;
     uint32_t color = 0xFFFFFFFF;
     float u = 0, v = 0;
+    float z = 0;
 };
 class PS2GS {
 public:
@@ -33,6 +34,10 @@ public:
     const std::vector<uint32_t>& framebuffer() const;
 private:
     std::vector<uint32_t> fb;
+    std::vector<uint32_t> zb;
+    int zTest = 1;
+    int scX0 = 0, scY0 = 0, scX1 = 639, scY1 = 447;
+    bool scissorOn = false;
     uint64_t tex0_1 = 0, tex0_2 = 0, tex1_1 = 0, tex1_2 = 0;
     uint64_t frame_1 = 0, frame_2 = 0, zbuf_1 = 0, zbuf_2 = 0;
     uint64_t scissor_1 = 0, scissor_2 = 0;
@@ -47,4 +52,5 @@ private:
     bool texSet = false;
     std::vector<uint32_t> clut;
     void setPixel(int x, int y, uint32_t color);
+    void setPixelZ(int x, int y, uint32_t color, uint32_t z);
 };

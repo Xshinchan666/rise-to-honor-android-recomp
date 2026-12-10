@@ -43,6 +43,7 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
             GSVertex v;
             v.x = x;
             v.y = y;
+            v.z = (float)((v0 >> 32) & 0xFFFFFF);
             v.color = curColor;
             v.u = curU;
             v.v = curV;

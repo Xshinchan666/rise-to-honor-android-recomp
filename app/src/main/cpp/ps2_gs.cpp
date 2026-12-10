@@ -4,13 +4,24 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
+PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), zb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
 void PS2GS::clear(uint32_t color) {
-    for (size_t i = 0; i < fb.size(); i++) fb[i] = color;
+    for (size_t i = 0; i < fb.size(); i++) { fb[i] = color; zb[i] = 0; }
 }
 void PS2GS::setPixel(int x, int y, uint32_t color) {
     if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return;
+    if (scissorOn && (x < scX0 || x > scX1 || y < scY0 || y > scY1)) return;
     fb[(size_t)y * WIDTH + x] = color;
+}
+void PS2GS::setPixelZ(int x, int y, uint32_t color, uint32_t z) {
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return;
+    if (scissorOn && (x < scX0 || x > scX1 || y < scY0 || y > scY1)) return;
+    size_t idx = (size_t)y * WIDTH + x;
+    if (zTest == 0) return;
+    if (zTest == 2 && z < zb[idx]) return;
+    if (zTest == 3 && z <= zb[idx]) return;
+    zb[idx] = z;
+    fb[idx] = color;
 }
 void PS2GS::drawBootPattern(uint32_t seed) {
     for (int y = 0; y < HEIGHT; y++) {
@@ -60,7 +71,8 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                     uint32_t tr = (tex >> 16) & 0xFF, tg = (tex >> 8) & 0xFF, tb = tex & 0xFF;
                     pix = 0xFF000000 | (((r * tr / 255) & 0xFF) << 16) | (((g * tg / 255) & 0xFF) << 8) | ((bl * tb / 255) & 0xFF);
                 }
-                setPixel(x, y, pix);
+                uint32_t zz = (uint32_t)(a.z * f0 + b.z * f1 + c.z * f2);
+                setPixelZ(x, y, pix, zz);
             }
         }
     }
@@ -93,6 +105,8 @@ void PS2GS::setFrame(int which, uint64_t v) {
 }
 void PS2GS::setZbuf(int which, uint64_t v) {
     if (which == 1) zbuf_1 = v; else zbuf_2 = v;
+    zTest = (int)((v >> 32) & 0x3);
+    LOGI("GS ZBUF_%d: ztbp=0x%X zpsm=%u ztst=%d", which, (uint32_t)(v & 0x1FF), (uint32_t)((v >> 24) & 0xF), zTest);
 }
 void PS2GS::setXYOffset(int which, uint64_t v) {
     ofx = (int)(v & 0xFFFF);
@@ -101,6 +115,16 @@ void PS2GS::setXYOffset(int which, uint64_t v) {
 }
 void PS2GS::setScissor(int which, uint64_t v) {
     if (which == 1) scissor_1 = v; else scissor_2 = v;
+    scX0 = (int)(v & 0x7FF);
+    scX1 = (int)((v >> 16) & 0x7FF);
+    scY0 = (int)((v >> 32) & 0x7FF);
+    scY1 = (int)((v >> 48) & 0x7FF);
+    if (scX0 < 0) scX0 = 0;
+    if (scY0 < 0) scY0 = 0;
+    if (scX1 >= WIDTH) scX1 = WIDTH - 1;
+    if (scY1 >= HEIGHT) scY1 = HEIGHT - 1;
+    scissorOn = true;
+    LOGI("GS SCISSOR_%d: x=%d..%d y=%d..%d", which, scX0, scX1, scY0, scY1);
 }
 uint64_t PS2GS::getTex0(int which) const { return which == 1 ? tex0_1 : tex0_2; }
 int PS2GS::getOfx() const { return ofx; }
