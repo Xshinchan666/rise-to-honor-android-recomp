@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         if (!dir.exists()) {
             dir.mkdirs();
         }
-        String isoPath = "";
+        File biosDest = new File(dir, "bios.bin"); if (!biosDest.exists()) { try { InputStream ain = getAssets().open("bios.bin"); OutputStream aout = new FileOutputStream(biosDest); byte[] abuf = new byte[8192]; int alen; while ((alen = ain.read(abuf)) > 0) aout.write(abuf, 0, alen); aout.close(); ain.close(); } catch (Exception ignored) {} } String isoPath = "";
         String biosPath = "";
         File[] files = dir.listFiles();
         if (files != null) {
