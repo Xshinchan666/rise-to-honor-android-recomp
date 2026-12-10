@@ -1,0 +1,22 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+class PS2Cdvd {
+public:
+    static constexpr uint32_t SECTOR_SIZE = 2048;
+    bool open(const std::string& path);
+    bool isOpen() const;
+    bool readSector(uint32_t lba, uint8_t* out);
+    std::string getSystemCnf();
+    std::string getBootElf();
+    std::vector<std::string> listRootFiles();
+    uint32_t getTotalSectors() const;
+    void close();
+private:
+    std::string path;
+    bool opened = false;
+    uint32_t totalSectors = 0;
+    uint32_t findFileLba(const std::string& name, uint32_t& outSize);
+    std::vector<uint8_t> readFileByName(const std::string& name);
+};
