@@ -1,0 +1,19 @@
+#pragma once
+#include "ps2_gs.h"
+#include <cstdint>
+#include <cstddef>
+#include <vector>
+class PS2Gif {
+public:
+    void processPacket(const uint8_t* data, size_t size, PS2GS& gs);
+    uint64_t getPackets() const;
+    uint64_t getTriangles() const;
+private:
+    uint64_t packets = 0;
+    uint64_t triangles = 0;
+    uint32_t primType = 0;
+    uint32_t curColor = 0xFFFFFFFF;
+    std::vector<GSVertex> verts;
+    void flushTriangle(PS2GS& gs);
+    void addVertex(GSVertex v, PS2GS& gs);
+};
