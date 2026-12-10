@@ -59,6 +59,14 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rise_honor_MainActivity_nativeInit
     std::string info = "Native ps2xRuntime FINAL (dari nol): ISO=" + isoPath + " BIOS=" + biosPath + " CHEATS=" + gCheats + "\n" + vmStatus;
     return env->NewStringUTF(info.c_str());
 }
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_rise_honor_MainActivity_nativeGetFrame(JNIEnv* env, jobject thiz) {
+    const std::vector<uint32_t>& fb = gVm.getFramebuffer();
+    jintArray arr = env->NewIntArray((jsize)fb.size());
+    if (arr == nullptr) return nullptr;
+    env->SetIntArrayRegion(arr, 0, (jsize)fb.size(), (const jint*)fb.data());
+    return arr;
+}
 extern "C" JNIEXPORT void JNICALL Java_com_rise_honor_MainActivity_nativeButton(JNIEnv* env, jobject thiz, jstring code) {
     const char* c = env->GetStringUTFChars(code, nullptr);
     std::string s = c == nullptr ? "" : c;
