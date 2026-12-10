@@ -19,8 +19,14 @@ bool PS2Cdvd::open(const std::string& path) {
     isoFile = fopen(path.c_str(), "rb");
     sectorCache.clear();
     cacheHits = 0;
-    LOGI("CDVD dibuka: %s sektor=%u", path.c_str(), totalSectors);
+    discType = (totalSectors > 360000) ? 2 : 1;
+    LOGI("CDVD dibuka: %s sektor=%u tipe=%s", path.c_str(), totalSectors, getDiscType().c_str());
     return true;
+}
+std::string PS2Cdvd::getDiscType() const {
+    if (discType == 2) return "DVD";
+    if (discType == 1) return "CD";
+    return "UNKNOWN";
 }
 bool PS2Cdvd::isOpen() const { return opened; }
 void PS2Cdvd::seek(uint32_t lba) {

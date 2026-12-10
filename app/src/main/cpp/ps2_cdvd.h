@@ -17,6 +17,7 @@ public:
     std::vector<uint8_t> readFile(const std::string& name);
     std::vector<std::string> listRootFiles();
     uint32_t getTotalSectors() const;
+    std::string getDiscType() const;
     void seek(uint32_t lba);
     uint32_t getCurrentLba() const;
     uint32_t readSectorsToMemory(uint32_t lba, uint32_t count, PS2Memory& mem, uint32_t destAddr);
@@ -28,6 +29,7 @@ private:
     FILE* isoFile = nullptr;
     std::unordered_map<uint32_t, std::vector<uint8_t>> sectorCache;
     uint64_t cacheHits = 0;
+    uint32_t discType = 0;
     uint32_t totalSectors = 0;
     uint32_t currentLba = 0;
     uint32_t findFileLba(const std::string& name, uint32_t& outSize);
