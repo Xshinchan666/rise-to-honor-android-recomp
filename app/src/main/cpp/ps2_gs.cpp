@@ -175,6 +175,8 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
     int area = edgeFunc(a.x, a.y, b.x, b.y, c.x, c.y);
     if (area == 0) return;
     for (int y = minY; y <= maxY; y++) {
+        if (scanmsk == 1 && (y & 1)) continue;
+        if (scanmsk == 2 && !(y & 1)) continue;
         for (int x = minX; x <= maxX; x++) {
             int w0 = edgeFunc(b.x, b.y, c.x, c.y, x, y);
             int w1 = edgeFunc(c.x, c.y, a.x, a.y, x, y);
@@ -221,6 +223,10 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
 void PS2GS::setFogcol(uint64_t v) {
     fogColor = 0xFF000000 | (uint32_t)(v & 0xFFFFFF);
     LOGI("GS FOGCOL: 0x%06X", (uint32_t)(v & 0xFFFFFF));
+}
+void PS2GS::setScanmsk(uint64_t v) {
+    scanmsk = (uint32_t)(v & 0x3);
+    LOGI("GS SCANMSK: %u (0=semua baris, 1=genap saja, 2=ganjil saja)", scanmsk);
 }
 void PS2GS::setTex0(int which, uint64_t v) {
     if (which == 1) tex0_1 = v; else tex0_2 = v;

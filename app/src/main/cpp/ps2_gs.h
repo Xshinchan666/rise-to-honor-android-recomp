@@ -31,6 +31,7 @@ public:
     void setZbuf(int which, uint64_t v);
     void setXYOffset(int which, uint64_t v);
     void setScissor(int which, uint64_t v);
+    void setScanmsk(uint64_t v);
     uint64_t getTex0(int which) const;
     void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
     void setBitbltbuf(uint64_t v);
@@ -55,6 +56,7 @@ private:
     int zTest = 1;
     int scX0 = 0, scY0 = 0, scX1 = 639, scY1 = 447;
     bool scissorOn = false;
+    uint32_t scanmsk = 0;
     uint64_t tex0_1 = 0, tex0_2 = 0, tex1_1 = 0, tex1_2 = 0;
     uint64_t clamp_1 = 0, clamp_2 = 0;
     uint32_t fogColor = 0xFF000000;
