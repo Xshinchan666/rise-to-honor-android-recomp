@@ -112,6 +112,28 @@
             android:background="@drawable/pad_button"
             android:text="R1"
             android:textColor="#FFFFFFFF" />
+
+        <Button
+            android:id="@+id/btnL2"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:layout_below="@id/btnL1"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/pad_button"
+            android:text="L2"
+            android:textColor="#FFFFFFFF" />
+
+        <Button
+            android:id="@+id/btnR2"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:layout_below="@id/btnR1"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/pad_button"
+            android:text="R2"
+            android:textColor="#FFFFFFFF" />
         <Button
             android:id="@+id/btnSelect"
             android:layout_width="72dp"
