@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
+#include <cstdio>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "ps2_memory.h"
 class PS2Cdvd {
@@ -18,10 +20,14 @@ public:
     void seek(uint32_t lba);
     uint32_t getCurrentLba() const;
     uint32_t readSectorsToMemory(uint32_t lba, uint32_t count, PS2Memory& mem, uint32_t destAddr);
+    uint64_t getCacheHits() const;
     void close();
 private:
     std::string path;
     bool opened = false;
+    FILE* isoFile = nullptr;
+    std::unordered_map<uint32_t, std::vector<uint8_t>> sectorCache;
+    uint64_t cacheHits = 0;
     uint32_t totalSectors = 0;
     uint32_t currentLba = 0;
     uint32_t findFileLba(const std::string& name, uint32_t& outSize);

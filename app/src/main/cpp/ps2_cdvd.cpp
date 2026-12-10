@@ -16,6 +16,9 @@ bool PS2Cdvd::open(const std::string& path) {
     totalSectors = (uint32_t)(sz / SECTOR_SIZE);
     this->path = path;
     opened = true;
+    isoFile = fopen(path.c_str(), "rb");
+    sectorCache.clear();
+    cacheHits = 0;
     LOGI("CDVD dibuka: %s sektor=%u", path.c_str(), totalSectors);
     return true;
 }
@@ -41,15 +44,37 @@ void PS2Cdvd::close() {
     opened = false;
     path.clear();
     totalSectors = 0;
+    if (isoFile) { fclose(isoFile); isoFile = nullptr; }
+    sectorCache.clear();
 }
+uint64_t PS2Cdvd::getCacheHits() const { return cacheHits; }
 bool PS2Cdvd::readSector(uint32_t lba, uint8_t* out) {
     if (!opened || !out) return false;
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    fseek(f, (long)lba * SECTOR_SIZE, SEEK_SET);
-    size_t n = fread(out, 1, SECTOR_SIZE, f);
-    fclose(f);
-    return n == SECTOR_SIZE;
+    auto it = sectorCache.find(lba);
+    if (it != sectorCache.end()) {
+        memcpy(out, it->second.data(), SECTOR_SIZE);
+        cacheHits++;
+        return true;
+    }
+    std::vector<uint8_t> buf(SECTOR_SIZE);
+    bool ok = false;
+    if (isoFile) {
+        fseek(isoFile, (long)lba * SECTOR_SIZE, SEEK_SET);
+        size_t n = fread(buf.data(), 1, SECTOR_SIZE, isoFile);
+        ok = (n == SECTOR_SIZE);
+    } else {
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) return false;
+        fseek(f, (long)lba * SECTOR_SIZE, SEEK_SET);
+        size_t n = fread(buf.data(), 1, SECTOR_SIZE, f);
+        fclose(f);
+        ok = (n == SECTOR_SIZE);
+    }
+    if (!ok) return false;
+    if (sectorCache.size() >= 64) sectorCache.erase(sectorCache.begin());
+    sectorCache[lba] = buf;
+    memcpy(out, buf.data(), SECTOR_SIZE);
+    return true;
 }
 std::vector<uint8_t> PS2Cdvd::readSectors(uint32_t lba, uint32_t count) {
     std::vector<uint8_t> out;
