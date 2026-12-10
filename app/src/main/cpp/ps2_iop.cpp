@@ -139,7 +139,30 @@ void PS2IOP::step() {
             case 0x03: writeReg(rd, (int32_t)regs[rt] >> ((instr >> 6) & 0x1F)); break;
             case 0x08: nextPc = regs[rs]; break;
             case 0x09: writeReg(rd, curPc + 8); nextPc = regs[rs]; break;
-            case 0x0C: LOGI("IOP syscall %u", regs[4]); writeReg(2, 0); break;
+            case 0x0C: {
+                uint32_t num = regs[2];
+                int32_t ret = 0;
+                if (num == 1) { halted = true; LOGI("IOP syscall Exit"); }
+                else if (num == 4) {
+                    char path[128];
+                    uint32_t p = regs[4];
+                    int n = 0;
+                    while (n < 127) { uint8_t c = mem.read8(p + n); if (c == 0) break; path[n++] = (char)c; }
+                    path[n] = 0;
+                    LOGI("IOP syscall Open \"%s\" flags=0x%X -> -1 (tidak ada file host)", path, regs[5]);
+                    ret = -1;
+                }
+                else if (num == 5) { ret = 0; }
+                else if (num == 6) { ret = 0; }
+                else if (num == 7) { ret = (int32_t)regs[6]; }
+                else if (num == 8) { ret = 0; }
+                else if (num == 0x20) { ret = 1; LOGI("IOP syscall CreateThread -> id 1"); }
+                else if (num == 0x22) { ret = 0; }
+                else if (num == 0x40) { ret = 0; }
+                else { LOGI("IOP syscall %u (a0=%u a1=%u) -> 0", num, regs[4], regs[5]); }
+                writeReg(2, (uint32_t)ret);
+                break;
+            }
             case 0x0D: halted = true; break;
             case 0x20: writeReg(rd, regs[rs] + regs[rt]); break;
             case 0x21: writeReg(rd, regs[rs] + regs[rt]); break;
