@@ -26,6 +26,9 @@ public:
     uint64_t getTex1(int which) const;
     void setFogcol(uint64_t v);
     void setTexclut(uint64_t v);
+    uint32_t getClutCbw() const;
+    uint32_t getClutCou() const;
+    uint32_t getClutCov() const;
     void setClamp(int which, uint64_t v);
     uint64_t getClamp(int which) const;
     void setTex1(int which, uint64_t v);

@@ -333,6 +333,9 @@ void PS2GS::setTexclut(uint64_t v) {
     if (clutCbw == 0) clutCbw = 64;
     LOGI("GS TEXCLUT: cbw=%u cou=%u cov=%u", clutCbw, clutCou, clutCov);
 }
+uint32_t PS2GS::getClutCbw() const { return clutCbw; }
+uint32_t PS2GS::getClutCou() const { return clutCou; }
+uint32_t PS2GS::getClutCov() const { return clutCov; }
 void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     if (!data || size == 0) return;
     if (addr >= texMem.size()) return;
