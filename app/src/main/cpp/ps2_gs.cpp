@@ -80,12 +80,79 @@ void PS2GS::drawSprite(GSVertex a, GSVertex b) {
                 uint32_t bl = (a.color & 0xFF) * (tex & 0xFF) / 255;
                 pix = 0xFF000000 | (r << 16) | (g << 8) | bl;
             }
-            setPixelZ(x, y, pix, (uint32_t)a.z);
+            uint32_t sa = (a.color >> 24) & 0xFF;
+            if (texSet) {
+                uint32_t texA = (sampleTex(uu, vv) >> 24) & 0xFF;
+                sa = sa * texA / 255;
+            }
+            bool skip = false;
+            uint32_t out = applyBlend(x, y, pix, sa, skip);
+            if (!skip) setPixelZ(x, y, out, (uint32_t)a.z);
         }
     }
 }
 void PS2GS::drawPoint(GSVertex v) {
-    setPixelZ(v.x, v.y, v.color, (uint32_t)v.z);
+    bool skip = false;
+    uint32_t out = applyBlend(v.x, v.y, v.color, (v.color >> 24) & 0xFF, skip);
+    if (!skip) setPixelZ(v.x, v.y, out, (uint32_t)v.z);
+}
+void PS2GS::setTexa(uint64_t v) {
+    texaReg = v;
+    LOGI("GS TEXA: ta0=%u ta1=%u aem=%u", (uint32_t)(v & 0xFF), (uint32_t)((v >> 8) & 0xFF), (uint32_t)((v >> 15) & 0x1));
+}
+void PS2GS::setAlpha(uint64_t v) {
+    alphaReg = v;
+    LOGI("GS ALPHA: a=%u b=%u c=%u d=%u fix=%u", (uint32_t)(v & 0x3), (uint32_t)((v >> 2) & 0x3), (uint32_t)((v >> 4) & 0x3), (uint32_t)((v >> 6) & 0x3), (uint32_t)((v >> 32) & 0xFF));
+}
+void PS2GS::setTest(uint64_t v) {
+    testReg = v;
+    LOGI("GS TEST: ate=%u atst=%u aref=%u afail=%u", (uint32_t)(v & 0x1), (uint32_t)((v >> 1) & 0x7), (uint32_t)((v >> 4) & 0xFF), (uint32_t)((v >> 15) & 0x1));
+}
+uint32_t PS2GS::applyBlend(int x, int y, uint32_t src, uint32_t srcA, bool& skip) const {
+    skip = false;
+    if (testReg & 0x1) {
+        uint32_t atst = (uint32_t)((testReg >> 1) & 0x7);
+        uint32_t aref = (uint32_t)((testReg >> 4) & 0xFF);
+        bool pass = false;
+        switch (atst) {
+            case 0: pass = false; break;
+            case 1: pass = true; break;
+            case 2: pass = srcA < aref; break;
+            case 3: pass = srcA <= aref; break;
+            case 4: pass = srcA == aref; break;
+            case 5: pass = srcA >= aref; break;
+            case 6: pass = srcA > aref; break;
+            case 7: pass = srcA != aref; break;
+        }
+        if (!pass) {
+            uint32_t afail = (uint32_t)((testReg >> 15) & 0x1);
+            if (afail == 0) { skip = true; return src; }
+        }
+    }
+    if (alphaReg == 0) return src;
+    size_t idx = (size_t)y * WIDTH + x;
+    if (idx >= fb.size()) return src;
+    uint32_t dst = fb[idx];
+    uint32_t af = (uint32_t)(alphaReg & 0x3);
+    uint32_t bf = (uint32_t)((alphaReg >> 2) & 0x3);
+    uint32_t cf = (uint32_t)((alphaReg >> 4) & 0x3);
+    uint32_t df = (uint32_t)((alphaReg >> 6) & 0x3);
+    uint32_t fix = (uint32_t)((alphaReg >> 32) & 0xFF);
+    uint32_t dstA = (dst >> 24) & 0xFF;
+    auto chan = [&](int shift) -> uint32_t {
+        int cs = (int)((src >> shift) & 0xFF);
+        int cd = (int)((dst >> shift) & 0xFF);
+        int av = af == 0 ? cs : (af == 1 ? cd : 0);
+        int bv = bf == 0 ? cs : (bf == 1 ? cd : 0);
+        int cv = cf == 0 ? (int)srcA : (cf == 1 ? (int)dstA : (int)fix);
+        int dv = df == 0 ? cs : (df == 1 ? cd : 0);
+        int out = ((av - bv) * cv >> 7) + dv;
+        if (out < 0) out = 0;
+        if (out > 255) out = 255;
+        return (uint32_t)out;
+    };
+    uint32_t r = chan(16), g = chan(8), b = chan(0);
+    return (srcA << 24) | (r << 16) | (g << 8) | b;
 }
 void PS2GS::drawRect(int x, int y, int w, int h, uint32_t color) {
     for (int yy = y; yy < y + h; yy++) {
@@ -118,15 +185,19 @@ void PS2GS::drawTriangle(GSVertex a, GSVertex b, GSVertex c) {
                 uint32_t g = (uint32_t)(g0 * f0 + g1 * f1 + g2 * f2);
                 uint32_t bl = (uint32_t)(b0 * f0 + b1 * f1 + b2 * f2);
                 uint32_t pix = 0xFF000000 | (r << 16) | (g << 8) | bl;
+                uint32_t sa = (uint32_t)(((a.color >> 24) & 0xFF) * f0 + ((b.color >> 24) & 0xFF) * f1 + ((c.color >> 24) & 0xFF) * f2);
                 if (texTbp != 0) {
                     float uu = a.u * f0 + b.u * f1 + c.u * f2;
                     float vv = a.v * f0 + b.v * f1 + c.v * f2;
                     uint32_t tex = sampleTex(uu, vv);
                     uint32_t tr = (tex >> 16) & 0xFF, tg = (tex >> 8) & 0xFF, tb = tex & 0xFF;
                     pix = 0xFF000000 | (((r * tr / 255) & 0xFF) << 16) | (((g * tg / 255) & 0xFF) << 8) | ((bl * tb / 255) & 0xFF);
+                    sa = sa * ((tex >> 24) & 0xFF) / 255;
                 }
                 uint32_t zz = (uint32_t)(a.z * f0 + b.z * f1 + c.z * f2);
-                setPixelZ(x, y, pix, zz);
+                bool skip = false;
+                uint32_t out = applyBlend(x, y, pix, sa, skip);
+                if (!skip) setPixelZ(x, y, out, zz);
             }
         }
     }
@@ -259,6 +330,6 @@ uint32_t PS2GS::sampleTex(float u, float v) const {
     if (off + 4 > texMem.size()) return 0xFFFFFFFF;
     uint32_t c = 0;
     memcpy(&c, texMem.data() + off, 4);
-    return 0xFF000000 | c;
+    return c;
 }
 const std::vector<uint32_t>& PS2GS::framebuffer() const { return fb; }

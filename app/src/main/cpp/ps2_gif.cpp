@@ -54,6 +54,9 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
         case 0x07: gs.setTex0(2, v0); break;
         case 0x14: gs.setTex1(1, v0); break;
         case 0x15: gs.setTex1(2, v0); break;
+        case 0x3B: gs.setTexa(v0); break;
+        case 0x42: gs.setAlpha(v0); break;
+        case 0x47: gs.setTest(v0); break;
         case 0x18: gs.setXYOffset(1, v0); break;
         case 0x19: gs.setXYOffset(2, v0); break;
         case 0x40: gs.setScissor(1, v0); break;

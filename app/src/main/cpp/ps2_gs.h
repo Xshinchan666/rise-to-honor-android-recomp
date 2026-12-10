@@ -31,6 +31,9 @@ public:
     void setBitbltbuf(uint64_t v);
     uint32_t getBitbltDest() const;
     uint32_t getTexCbp() const;
+    void setTexa(uint64_t v);
+    void setAlpha(uint64_t v);
+    void setTest(uint64_t v);
     uint32_t sampleTex(float u, float v) const;
     int getOfx() const;
     int getOfy() const;
@@ -42,6 +45,7 @@ private:
     int scX0 = 0, scY0 = 0, scX1 = 639, scY1 = 447;
     bool scissorOn = false;
     uint64_t tex0_1 = 0, tex0_2 = 0, tex1_1 = 0, tex1_2 = 0;
+    uint64_t texaReg = 0, alphaReg = 0, testReg = 0;
     uint64_t frame_1 = 0, frame_2 = 0, zbuf_1 = 0, zbuf_2 = 0;
     uint64_t scissor_1 = 0, scissor_2 = 0;
     int ofx = 0, ofy = 0;
@@ -55,5 +59,6 @@ private:
     bool texSet = false;
     std::vector<uint32_t> clut;
     void setPixel(int x, int y, uint32_t color);
+    uint32_t applyBlend(int x, int y, uint32_t src, uint32_t srcA, bool& skip) const;
     void setPixelZ(int x, int y, uint32_t color, uint32_t z);
 };
