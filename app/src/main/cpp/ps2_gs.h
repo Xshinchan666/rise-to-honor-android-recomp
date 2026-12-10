@@ -27,6 +27,7 @@ public:
     void setFogcol(uint64_t v);
     void setTexclut(uint64_t v);
     void setClamp(int which, uint64_t v);
+    uint64_t getClamp(int which) const;
     void setTex1(int which, uint64_t v);
     void setFrame(int which, uint64_t v);
     uint64_t getFrame(int which) const;

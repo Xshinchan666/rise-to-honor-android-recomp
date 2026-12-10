@@ -370,6 +370,7 @@ void PS2GS::setClamp(int which, uint64_t v) {
         (uint32_t)((v >> 6) & 0x3FF), (uint32_t)((v >> 16) & 0x3FF),
         (uint32_t)((v >> 26) & 0x3FF), (uint32_t)((v >> 36) & 0x3FF));
 }
+uint64_t PS2GS::getClamp(int which) const { return which == 1 ? clamp_1 : clamp_2; }
 static float applyWrap(float c, int size, uint32_t mode, uint32_t mn, uint32_t mx) {
     float s = c * (float)size;
     if (mode == 0) {
