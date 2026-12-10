@@ -9,6 +9,7 @@ public:
     void step();
     uint32_t getPc() const;
     void setPc(uint32_t pc);
+    void triggerInterrupt(uint32_t cause);
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
     uint64_t getSteps() const;

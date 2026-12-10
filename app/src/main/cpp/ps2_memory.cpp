@@ -1,7 +1,7 @@
 #include "ps2_memory.h"
 #include <cstring>
 #include <cstdio>
-PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), dmac(DMAC_SIZE / 4, 0) {}
+PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0), dmac(DMAC_SIZE / 4, 0), intc(INTC_SIZE / 4, 0) {}
 uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     ok = true;
     uint32_t phys = addr & 0x1FFFFFFF;
@@ -9,6 +9,7 @@ uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
     if (addr >= BIOS_BASE && addr < BIOS_BASE + BIOS_SIZE) return const_cast<uint8_t*>(bios.data() + (addr - BIOS_BASE));
     if (addr >= SCRATCH_BASE && addr < SCRATCH_BASE + SCRATCH_SIZE) return const_cast<uint8_t*>(scratch.data() + (addr - SCRATCH_BASE));
     if (addr >= DMAC_BASE && addr < DMAC_BASE + DMAC_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(dmac.data()) + (addr - DMAC_BASE));
+    if (addr >= INTC_BASE && addr < INTC_BASE + INTC_SIZE) return const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(intc.data()) + (addr - INTC_BASE));
     ok = false;
     return nullptr;
 }

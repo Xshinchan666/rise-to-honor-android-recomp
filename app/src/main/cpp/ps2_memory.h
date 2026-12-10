@@ -8,6 +8,8 @@ public:
     static constexpr uint32_t RAM_BASE = 0x00000000;
     static constexpr uint32_t BIOS_BASE = 0x1FC00000;
     static constexpr uint32_t BIOS_SIZE = 4 * 1024 * 1024;
+    static constexpr uint32_t INTC_BASE = 0x1000F000;
+    static constexpr uint32_t INTC_SIZE = 0x200;
     static constexpr uint32_t DMAC_BASE = 0x10008000;
     static constexpr uint32_t DMAC_SIZE = 0x400;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
@@ -29,5 +31,6 @@ private:
     std::vector<uint8_t> bios;
     std::vector<uint8_t> scratch;
     std::vector<uint32_t> dmac;
+    std::vector<uint32_t> intc;
     uint8_t* translate(uint32_t addr, bool& ok) const;
 };

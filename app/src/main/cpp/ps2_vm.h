@@ -47,6 +47,9 @@ private:
     PS2Memcard memcard;
     std::string status;
     std::string cheatList;
+    uint64_t frameCount = 0;
     void applyCheatsToMemory();
     void pollDmac();
+    void fireVsync();
+    uint64_t getFrameCount() const;
 };

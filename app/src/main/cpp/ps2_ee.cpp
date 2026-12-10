@@ -22,6 +22,17 @@ void PS2EE::writeReg(int i, uint32_t v) {
 }
 uint32_t PS2EE::getPc() const { return pc; }
 void PS2EE::setPc(uint32_t v) { pc = v; nextPc = v + 4; }
+void PS2EE::triggerInterrupt(uint32_t cause) {
+    if (halted) return;
+    uint32_t status = cop0[12];
+    if ((status & 0x1) == 0) return;
+    cop0[14] = pc;
+    cop0[13] = (cop0[13] & ~0x7Cu) | ((cause & 0x1F) << 2);
+    cop0[12] = status | 0x2;
+    pc = 0x80000180;
+    nextPc = pc + 4;
+    LOGI("EE interrupt cause=%u EPC=0x%08X", cause, cop0[14]);
+}
 uint32_t PS2EE::getReg(int i) const { return (i >= 0 && i < 32) ? regs[i] : 0; }
 void PS2EE::setReg(int i, uint32_t v) { writeReg(i, v); }
 uint64_t PS2EE::getSteps() const { return steps; }

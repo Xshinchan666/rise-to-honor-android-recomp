@@ -26,16 +26,28 @@ void PS2VM::feedGifPacket(const uint8_t* data, size_t size) {
     gif.processPacket(data, size, gs);
 }
 void PS2VM::pollDmac() {
-    uint32_t base = 0x10008000 + 2 * 0x10;
-    uint32_t chcr = mem.read32(base + 0x08);
-    if ((chcr & 0x01000000) == 0) return;
-    uint32_t madr = mem.read32(base + 0x00);
-    uint32_t bcr = mem.read32(base + 0x04);
-    dma.startChannel(2, madr, bcr);
-    dma.tick();
-    mem.write32(base + 0x08, chcr & ~0x01000000u);
-    LOGI("DMAC ch2 dipicu EE/IOP: madr=0x%08X bcr=0x%08X", madr, bcr);
+    for (int ch = 0; ch <= 3; ch++) {
+        uint32_t base = 0x10008000 + (uint32_t)ch * 0x10;
+        uint32_t chcr = mem.read32(base + 0x08);
+        if ((chcr & 0x01000000) == 0) continue;
+        uint32_t madr = mem.read32(base + 0x00);
+        uint32_t bcr = mem.read32(base + 0x04);
+        dma.startChannel(ch, madr, bcr);
+        dma.tick();
+        mem.write32(base + 0x08, chcr & ~0x01000000u);
+        LOGI("DMAC ch%d dipicu EE/IOP: madr=0x%08X bcr=0x%08X", ch, madr, bcr);
+    }
 }
+void PS2VM::fireVsync() {
+    frameCount++;
+    uint32_t stat = mem.read32(0x1000F000);
+    mem.write32(0x1000F000, stat | 0x1);
+    uint32_t mask = mem.read32(0x1000F010);
+    if (mask & 0x1) {
+        ee.triggerInterrupt(0);
+    }
+}
+uint64_t PS2VM::getFrameCount() const { return frameCount; }
 void PS2VM::runFrame() {
     if (ee.isHalted()) return;
     gs.clear(0xFF111111);
@@ -57,6 +69,7 @@ void PS2VM::runFrame() {
         ran++;
     }
     sif.setPadButtons(pad.getButtons());
+    fireVsync();
     while (dma.hasGifPacket()) {
         std::vector<uint8_t> pkt = dma.takeGifPacket();
         feedGifPacket(pkt.data(), pkt.size());
