@@ -9,6 +9,9 @@
 #include "ps2_gs.h"
 #include "ps2_driver.h"
 #include "ps2_vu.h"
+#include "ps2_bios.h"
+#include "ps2_cdvd.h"
+#include "ps2_sif.h"
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -20,6 +23,7 @@ public:
     void applyCheat(const std::string& cheats);
     void pressButton(const std::string& code);
     const std::vector<uint32_t>& getFramebuffer() const;
+    void generateAudio(int16_t* out, int count);
 private:
     PS2Memory mem;
     PS2EE ee;
@@ -32,6 +36,9 @@ private:
     PS2Driver driver;
     PS2VU vu0;
     PS2VU vu1;
+    PS2Bios bios;
+    PS2Cdvd cdvd;
+    PS2Sif sif;
     std::string status;
     std::string cheatList;
     void applyCheatsToMemory();
