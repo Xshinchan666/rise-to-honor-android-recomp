@@ -44,5 +44,6 @@ private:
     PS2Sif sif;
     PS2Gif gif;
     std::string status;
-    std::vector<uint32_t> framebuffer;
+    std::string cheatList;
+    void applyCheatsToMemory();
 };
