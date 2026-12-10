@@ -1,0 +1,69 @@
+#include "ps2_memory.h"
+#include <cstring>
+#include <cstdio>
+PS2Memory::PS2Memory() : ram(RAM_SIZE, 0), bios(BIOS_SIZE, 0), scratch(SCRATCH_SIZE, 0) {}
+uint8_t* PS2Memory::translate(uint32_t addr, bool& ok) const {
+    ok = true;
+    uint32_t phys = addr & 0x1FFFFFFF;
+    if (phys < RAM_SIZE) return const_cast<uint8_t*>(ram.data() + phys);
+    if (addr >= BIOS_BASE && addr < BIOS_BASE + BIOS_SIZE) return const_cast<uint8_t*>(bios.data() + (addr - BIOS_BASE));
+    if (addr >= SCRATCH_BASE && addr < SCRATCH_BASE + SCRATCH_SIZE) return const_cast<uint8_t*>(scratch.data() + (addr - SCRATCH_BASE));
+    ok = false;
+    return nullptr;
+}
+uint32_t PS2Memory::read32(uint32_t addr) const {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return 0;
+    uint32_t v = 0;
+    memcpy(&v, p, 4);
+    return v;
+}
+uint16_t PS2Memory::read16(uint32_t addr) const {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return 0;
+    uint16_t v = 0;
+    memcpy(&v, p, 2);
+    return v;
+}
+uint8_t PS2Memory::read8(uint32_t addr) const {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return 0;
+    return *p;
+}
+void PS2Memory::write32(uint32_t addr, uint32_t value) {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return;
+    memcpy(p, &value, 4);
+}
+void PS2Memory::write16(uint32_t addr, uint16_t value) {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return;
+    memcpy(p, &value, 2);
+}
+void PS2Memory::write8(uint32_t addr, uint8_t value) {
+    bool ok = false;
+    uint8_t* p = translate(addr, ok);
+    if (!ok || !p) return;
+    *p = value;
+}
+void PS2Memory::writeBlock(uint32_t addr, const uint8_t* data, size_t size) {
+    for (size_t i = 0; i < size; i++) write8(addr + (uint32_t)i, data[i]);
+}
+void PS2Memory::readBlock(uint32_t addr, uint8_t* data, size_t size) const {
+    for (size_t i = 0; i < size; i++) data[i] = read8(addr + (uint32_t)i);
+}
+bool PS2Memory::loadBios(const std::string& path) {
+    if (path.empty()) return false;
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    size_t n = fread(bios.data(), 1, BIOS_SIZE, f);
+    fclose(f);
+    return n > 0;
+}
+uint8_t* PS2Memory::ramData() { return ram.data(); }
+const uint8_t* PS2Memory::ramData() const { return ram.data(); }
