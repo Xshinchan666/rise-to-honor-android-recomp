@@ -154,7 +154,8 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     std::string gameDir = slash == std::string::npos ? "" : isoPath.substr(0, slash);
     if (!gameDir.empty()) {
         memcard.open(gameDir + "/memcard.ps2");
-        LOGI("Memcard: %s diformat=%d", memcard.getPath().c_str(), memcard.isFormatted() ? 1 : 0);
+        iop.attachMemcard(&memcard);
+        LOGI("Memcard: %s diformat=%d (dihubungkan ke IOP mcman)", memcard.getPath().c_str(), memcard.isFormatted() ? 1 : 0);
     }
     if (!cdvd.open(isoPath)) {
         status = "VM FINAL: gagal membuka CDVD/ISO";

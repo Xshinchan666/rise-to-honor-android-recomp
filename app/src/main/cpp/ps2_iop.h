@@ -1,5 +1,6 @@
 #pragma once
 #include "ps2_memory.h"
+#include "ps2_memcard.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -19,6 +20,9 @@ public:
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
     int32_t writePadData(uint32_t addr);
+    void attachMemcard(PS2Memcard* mc);
+    int32_t mcRead(uint32_t page, uint32_t bufAddr);
+    int32_t mcWrite(uint32_t page, uint32_t bufAddr);
     bool isModuleLoaded(const std::string& name) const;
     uint32_t getModuleCount() const;
     std::string getLoadedModules() const;
@@ -31,5 +35,6 @@ private:
     bool halted;
     std::vector<std::string> modules;
     uint16_t padButtons = 0xFFFF;
+    PS2Memcard* memcard = nullptr;
     void writeReg(int i, uint32_t v);
 };

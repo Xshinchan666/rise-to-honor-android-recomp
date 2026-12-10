@@ -49,8 +49,25 @@ int32_t PS2IOP::writePadData(uint32_t addr) {
     LOGI("IOP padman tulis data pad 0x%04X ke 0x%08X", padButtons, addr);
     return 1;
 }
+void PS2IOP::attachMemcard(PS2Memcard* mc) { memcard = mc; }
+int32_t PS2IOP::mcRead(uint32_t page, uint32_t bufAddr) {
+    if (!memcard || !memcard->isOpen() || bufAddr == 0) return -1;
+    uint8_t tmp[512];
+    if (!memcard->readPage(page, tmp)) return -1;
+    mem.writeBlock(bufAddr, tmp, 512);
+    LOGI("IOP mcman baca halaman %u ke 0x%08X", page, bufAddr);
+    return 0;
+}
+int32_t PS2IOP::mcWrite(uint32_t page, uint32_t bufAddr) {
+    if (!memcard || !memcard->isOpen() || bufAddr == 0) return -1;
+    uint8_t tmp[512];
+    mem.readBlock(bufAddr, tmp, 512);
+    if (!memcard->writePage(page, tmp)) return -1;
+    memcard->save();
+    LOGI("IOP mcman tulis halaman %u dari 0x%08X (disimpan)", page, bufAddr);
+    return 0;
+}
 int32_t PS2IOP::callModuleWithArgs(const std::string& name, uint32_t funcNo, uint32_t a0, uint32_t a1) {
-    (void)a1;
     if (!isModuleLoaded(name)) {
         LOGI("IOP panggil modul belum dimuat: %s func=%u", name.c_str(), funcNo);
         return -1;
@@ -77,9 +94,9 @@ int32_t PS2IOP::callModuleWithArgs(const std::string& name, uint32_t funcNo, uin
     if (name == "mcman") {
         switch (funcNo) {
             case 1: return 0;
-            case 2: return 0;
-            case 3: return 0;
-            case 4: return 0;
+            case 2: return (memcard && memcard->isOpen() && memcard->isFormatted()) ? 0 : -1;
+            case 3: return mcRead(a0, a1);
+            case 4: return mcWrite(a0, a1);
             default: return 0;
         }
     }
