@@ -252,10 +252,11 @@ void PS2VM::runFrame() {
         else if (elfEntry != 0 && pc == elfEntry) region = "ELF entry";
         else if (elfEntry != 0 && pc >= 0x00100000 && pc < 0x02000000) region = "ELF";
         char live[512];
-        snprintf(live, sizeof(live), "LIVE frame=%llu EE %s PC=0x%08X langkah=%llu syscall=%u, IOP PC=0x%08X langkah=%llu, VU1 langkah=%llu, DMA %llu byte, INTC STAT=0x%08X MASK=0x%08X",
+        snprintf(live, sizeof(live), "LIVE frame=%llu EE %s PC=0x%08X langkah=%llu syscall=%u, IOP PC=0x%08X langkah=%llu, VU0 langkah=%llu, VU1 langkah=%llu, DMA %llu byte, INTC STAT=0x%08X MASK=0x%08X",
             (unsigned long long)frameCount, region, pc, (unsigned long long)ee.getSteps(),
             ee.getLastSyscall(), iop.getPc(), (unsigned long long)iop.getSteps(),
-            (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(),
+            (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(),
+            (unsigned long long)dma.getTransferred(),
             mem.read32(0x1000F000), mem.read32(0x1000F010));
         status = live;
     }
