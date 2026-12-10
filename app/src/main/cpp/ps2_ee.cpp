@@ -8,7 +8,24 @@ PS2EE::PS2EE(PS2Memory& m) : mem(m), pc(0), nextPc(0), steps(0), halted(false), 
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; fpr[i] = 0.0f; }
     fcc = false;
     for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
+    for (int i = 0; i < 4; i++) { timerCount[i] = 0; timerTarget[i] = 0; timerMode[i] = 0; timerIrq[i] = false; }
 }
+void PS2EE::tickTimers() {
+    for (int t = 0; t < 4; t++) {
+        if ((timerMode[t] & 0x1) == 0) continue;
+        timerCount[t]++;
+        if (timerTarget[t] != 0 && timerCount[t] >= timerTarget[t]) {
+            timerIrq[t] = true;
+            if (timerMode[t] & 0x2) timerCount[t] = 0;
+            LOGI("EE timer %d mencapai target %u", t, timerTarget[t]);
+        }
+    }
+}
+void PS2EE::setTimerTarget(int t, uint32_t v) { if (t >= 0 && t < 4) timerTarget[t] = v; }
+void PS2EE::setTimerMode(int t, uint32_t v) { if (t >= 0 && t < 4) timerMode[t] = v; }
+uint32_t PS2EE::getTimerCount(int t) const { return (t >= 0 && t < 4) ? timerCount[t] : 0; }
+bool PS2EE::getTimerIrq(int t) const { return (t >= 0 && t < 4) ? timerIrq[t] : false; }
+void PS2EE::clearTimerIrq(int t) { if (t >= 0 && t < 4) timerIrq[t] = false; }
 void PS2EE::tlbWrite(uint32_t idx) {
     if (idx >= 48) return;
     tlb[idx].hi = cop0[10];
@@ -40,6 +57,7 @@ void PS2EE::reset(uint32_t entry) {
     lo = 0;
     fcc = false;
     for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
+    for (int i = 0; i < 4; i++) { timerCount[i] = 0; timerTarget[i] = 0; timerMode[i] = 0; timerIrq[i] = false; }
     pc = entry;
     nextPc = entry + 4;
     steps = 0;
@@ -108,6 +126,7 @@ void PS2EE::step() {
     pc = nextPc;
     nextPc = pc + 4;
     steps++;
+    tickTimers();
     uint32_t op = (instr >> 26) & 0x3F;
     uint32_t rs = (instr >> 21) & 0x1F;
     uint32_t rt = (instr >> 16) & 0x1F;

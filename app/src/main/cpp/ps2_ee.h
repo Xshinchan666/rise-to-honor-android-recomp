@@ -12,6 +12,11 @@ public:
     void triggerInterrupt(uint32_t cause);
     void triggerException(uint32_t excCode, uint32_t epc);
     uint32_t getLastSyscall() const;
+    void setTimerTarget(int t, uint32_t v);
+    void setTimerMode(int t, uint32_t v);
+    uint32_t getTimerCount(int t) const;
+    bool getTimerIrq(int t) const;
+    void clearTimerIrq(int t);
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
     uint64_t getSteps() const;
@@ -23,6 +28,11 @@ private:
     PS2Memory& mem;
     uint32_t regs[32];
     uint32_t cop0[32];
+    uint32_t timerCount[4];
+    uint32_t timerTarget[4];
+    uint32_t timerMode[4];
+    bool timerIrq[4];
+    void tickTimers();
     float fpr[32];
     bool fcc = false;
     double getD(int i) const;
