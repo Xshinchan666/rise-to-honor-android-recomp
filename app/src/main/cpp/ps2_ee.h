@@ -24,6 +24,11 @@ private:
     float fpr[32];
     uint32_t hi;
     uint32_t lo;
+    struct TlbEntry { uint32_t hi = 0, lo0 = 0, lo1 = 0, mask = 0; };
+    TlbEntry tlb[48];
+    void tlbWrite(uint32_t idx);
+    void tlbProbe();
+    void tlbRead(uint32_t idx);
     uint32_t pc;
     uint32_t nextPc;
     uint64_t steps;

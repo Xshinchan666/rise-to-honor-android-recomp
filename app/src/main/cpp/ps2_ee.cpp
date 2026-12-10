@@ -5,11 +5,38 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 PS2EE::PS2EE(PS2Memory& m) : mem(m), pc(0), nextPc(0), steps(0), halted(false), hi(0), lo(0) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; fpr[i] = 0.0f; }
+    for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
+}
+void PS2EE::tlbWrite(uint32_t idx) {
+    if (idx >= 48) return;
+    tlb[idx].hi = cop0[10];
+    tlb[idx].lo0 = cop0[2];
+    tlb[idx].lo1 = cop0[3];
+    tlb[idx].mask = cop0[5];
+    LOGI("EE TLB tulis idx=%u hi=0x%08X lo0=0x%08X lo1=0x%08X", idx, tlb[idx].hi, tlb[idx].lo0, tlb[idx].lo1);
+}
+void PS2EE::tlbProbe() {
+    uint32_t vpn2 = cop0[10] & ~0x1FFFu;
+    for (uint32_t i = 0; i < 48; i++) {
+        if ((tlb[i].hi & ~0x1FFFu) == vpn2) {
+            cop0[0] = i;
+            return;
+        }
+    }
+    cop0[0] = 0x80000000;
+}
+void PS2EE::tlbRead(uint32_t idx) {
+    if (idx >= 48) return;
+    cop0[10] = tlb[idx].hi;
+    cop0[2] = tlb[idx].lo0;
+    cop0[3] = tlb[idx].lo1;
+    cop0[5] = tlb[idx].mask;
 }
 void PS2EE::reset(uint32_t entry) {
     for (int i = 0; i < 32; i++) { regs[i] = 0; cop0[i] = 0; fpr[i] = 0.0f; }
     hi = 0;
     lo = 0;
+    for (int i = 0; i < 48; i++) tlb[i] = TlbEntry();
     pc = entry;
     nextPc = entry + 4;
     steps = 0;
@@ -124,6 +151,15 @@ void PS2EE::step() {
         else if (rs == 0x04) cop0[rd] = regs[rt];
         else if (rs == 0x10) {
             if (funct == 0x18) nextPc = cop0[14];
+            else if (funct == 0x01) tlbRead(cop0[0] & 0x3F);
+            else if (funct == 0x02) tlbWrite(cop0[0] & 0x3F);
+            else if (funct == 0x06) {
+                uint32_t wired = cop0[6] & 0x3F;
+                uint32_t range = 48 - wired;
+                uint32_t idx = range > 0 ? wired + (uint32_t)(steps % range) : wired;
+                tlbWrite(idx);
+            }
+            else if (funct == 0x08) tlbProbe();
         }
         return;
     }
