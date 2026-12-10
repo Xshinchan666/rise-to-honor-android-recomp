@@ -39,13 +39,111 @@ void PS2VM::pollDmac() {
         LOGI("DMAC ch%d dipicu EE/IOP: madr=0x%08X bcr=0x%08X", ch, madr, bcr);
     }
 }
+void PS2VM::parseVifPacket(int unit, const std::vector<uint8_t>& pkt) {
+    PS2VU& vu = unit == 0 ? vu0 : vu1;
+    size_t words = pkt.size() / 4;
+    size_t i = 0;
+    if (words == 0) return;
+    {
+        uint32_t w0 = 0;
+        memcpy(&w0, pkt.data(), 4);
+        uint32_t c0 = w0 >> 24;
+        bool known = (c0 >= 0x60 && c0 <= 0x6F) || c0 == 0x4A || c0 == 0x50 || c0 == 0x51 ||
+            c0 == 0x20 || c0 == 0x30 || c0 == 0x31 || c0 <= 0x07 || c0 == 0x10 || c0 == 0x11 || c0 == 0x13 || c0 == 0x14 || c0 == 0x17;
+        if (!known) {
+            vu.loadMicro(pkt.data(), pkt.size());
+            LOGI("VIF%d paket mentah dimuat sebagai microprogram %zu byte", unit, pkt.size());
+            return;
+        }
+    }
+    auto rd32 = [&](size_t idx) -> uint32_t {
+        uint32_t v = 0;
+        if (idx * 4 + 4 <= pkt.size()) memcpy(&v, pkt.data() + idx * 4, 4);
+        return v;
+    };
+    while (i < words) {
+        uint32_t w = rd32(i);
+        uint32_t cmd = w >> 24;
+        uint32_t num = (w >> 16) & 0xFF;
+        if (num == 0) num = 256;
+        uint32_t imm = w & 0xFFFF;
+        if (cmd >= 0x60 && cmd <= 0x6F) {
+            uint32_t fmt = cmd & 0xF;
+            uint32_t wpe = 1;
+            switch (fmt) {
+                case 0x0: wpe = 4; break;
+                case 0x1: wpe = 2; break;
+                case 0x3: wpe = 3; break;
+                case 0x4: wpe = 2; break;
+                case 0x6: wpe = 2; break;
+                default: wpe = 1; break;
+            }
+            uint32_t baseAddr = (imm & 0x3FF) * 16;
+            for (uint32_t e = 0; e < num; e++) {
+                size_t di = i + 1 + e * wpe;
+                if (di + wpe > words) break;
+                float c[4] = {0, 0, 0, 1.0f};
+                if (fmt == 0x0) {
+                    for (int k = 0; k < 4; k++) { uint32_t b = rd32(di + k); memcpy(&c[k], &b, 4); }
+                } else if (fmt == 0x3) {
+                    for (int k = 0; k < 3; k++) { uint32_t b = rd32(di + k); memcpy(&c[k], &b, 4); }
+                } else if (fmt == 0x6) {
+                    for (int k = 0; k < 2; k++) { uint32_t b = rd32(di + k); memcpy(&c[k], &b, 4); }
+                } else if (fmt == 0x9) {
+                    uint32_t b = rd32(di); memcpy(&c[0], &b, 4);
+                } else if (fmt == 0x1) {
+                    uint32_t w0 = rd32(di), w1 = rd32(di + 1);
+                    int16_t s0 = (int16_t)(w0 & 0xFFFF), s1 = (int16_t)((w0 >> 16) & 0xFFFF);
+                    int16_t s2 = (int16_t)(w1 & 0xFFFF), s3 = (int16_t)((w1 >> 16) & 0xFFFF);
+                    c[0] = s0 / 32767.0f; c[1] = s1 / 32767.0f; c[2] = s2 / 32767.0f; c[3] = s3 / 32767.0f;
+                } else if (fmt == 0x2) {
+                    uint32_t w0 = rd32(di);
+                    int8_t b0 = (int8_t)(w0 & 0xFF), b1 = (int8_t)((w0 >> 8) & 0xFF);
+                    int8_t b2 = (int8_t)((w0 >> 16) & 0xFF), b3 = (int8_t)((w0 >> 24) & 0xFF);
+                    c[0] = b0 / 127.0f; c[1] = b1 / 127.0f; c[2] = b2 / 127.0f; c[3] = b3 / 127.0f;
+                } else if (fmt == 0xC) {
+                    uint32_t w0 = rd32(di);
+                    c[0] = ((w0 >> 0) & 0x1F) / 31.0f;
+                    c[1] = ((w0 >> 5) & 0x1F) / 31.0f;
+                    c[2] = ((w0 >> 10) & 0x1F) / 31.0f;
+                    c[3] = 1.0f;
+                } else {
+                    uint32_t b = rd32(di); memcpy(&c[0], &b, 4);
+                }
+                uint8_t out[16];
+                memcpy(out, &c[0], 4); memcpy(out + 4, &c[1], 4);
+                memcpy(out + 8, &c[2], 4); memcpy(out + 12, &c[3], 4);
+                vu.writeData(baseAddr + e * 16, out, 16);
+            }
+            LOGI("VIF%d UNPACK fmt=0x%X num=%u addr=0x%X", unit, fmt, num, baseAddr);
+            i += 1 + num * wpe;
+        } else if (cmd == 0x4A) {
+            uint32_t nwords = num;
+            if (i + 1 + nwords > words) nwords = (uint32_t)(words - i - 1);
+            vu.loadMicro(pkt.data() + (i + 1) * 4, nwords * 4);
+            LOGI("VIF%d MPG microprogram %u kata addr=0x%X", unit, nwords, (imm & 0x3FF) * 8);
+            i += 1 + nwords;
+        } else if (cmd == 0x50 || cmd == 0x51) {
+            i += 1 + num;
+        } else if (cmd == 0x20 || cmd == 0x30 || cmd == 0x31) {
+            i += 5;
+        } else if (cmd == 0x00 || cmd == 0x01 || cmd == 0x02 || cmd == 0x03 || cmd == 0x04 || cmd == 0x05 || cmd == 0x06 || cmd == 0x07 || cmd == 0x10 || cmd == 0x11 || cmd == 0x13 || cmd == 0x14 || cmd == 0x17) {
+            if (cmd == 0x14 || cmd == 0x17) {
+                if (vu.hasMicro()) { vu.run(200); LOGI("VIF%d MSCAL/MSCNT dari paket: VU%d 200 langkah", unit, unit); }
+            }
+            i += 1;
+        } else {
+            LOGI("VIF%d VIFcode tak dikenal 0x%02X di kata %zu, berhenti parse", unit, cmd, i);
+            break;
+        }
+    }
+}
 void PS2VM::pollVif() {
     for (int unit = 0; unit <= 1; unit++) {
         while (dma.hasVifPacket(unit)) {
             std::vector<uint8_t> pkt = dma.takeVifPacket(unit);
-            if (unit == 0) vu0.loadMicro(pkt.data(), pkt.size());
-            else vu1.loadMicro(pkt.data(), pkt.size());
-            LOGI("VIF%d microprogram diterima %zu byte", unit, pkt.size());
+            parseVifPacket(unit, pkt);
+            LOGI("VIF%d paket diterima %zu byte (diparse)", unit, pkt.size());
         }
         uint32_t codeReg = unit == 0 ? 0x10003080 : 0x10003880;
         uint32_t code = mem.read32(codeReg);

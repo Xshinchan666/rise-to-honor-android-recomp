@@ -4,7 +4,7 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2VU::PS2VU(int u) : unit(u), micro(4096, 0), pc(0), steps(0), halted(false), q(0) {
+PS2VU::PS2VU(int u) : unit(u), micro(4096, 0), dataMem(16 * 1024, 0), pc(0), steps(0), halted(false), q(0) {
     for (int i = 0; i < 16; i++) vi[i] = 0;
     reset();
 }
@@ -18,6 +18,28 @@ void PS2VU::reset() {
     acc = Vec4();
     microLoaded = false;
     microAddr = 0;
+    for (size_t i = 0; i < dataMem.size(); i++) dataMem[i] = 0;
+}
+void PS2VU::writeData(uint32_t addr, const uint8_t* data, size_t size) {
+    if (!data || size == 0 || addr >= dataMem.size()) return;
+    size_t n = size;
+    if ((size_t)addr + n > dataMem.size()) n = dataMem.size() - addr;
+    memcpy(dataMem.data() + addr, data, n);
+}
+void PS2VU::readData(uint32_t addr, uint8_t* out, size_t size) const {
+    if (!out || size == 0 || addr >= dataMem.size()) return;
+    size_t n = size;
+    if ((size_t)addr + n > dataMem.size()) n = dataMem.size() - addr;
+    memcpy(out, dataMem.data() + addr, n);
+}
+Vec4 PS2VU::readDataVec(uint32_t addr) const {
+    Vec4 v;
+    if (addr + 16 > dataMem.size()) return v;
+    memcpy(&v.x, dataMem.data() + addr, 4);
+    memcpy(&v.y, dataMem.data() + addr + 4, 4);
+    memcpy(&v.z, dataMem.data() + addr + 8, 4);
+    memcpy(&v.w, dataMem.data() + addr + 12, 4);
+    return v;
 }
 void PS2VU::loadMicro(const uint8_t* data, size_t size) {
     size_t words = size / 4;

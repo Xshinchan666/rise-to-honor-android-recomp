@@ -51,6 +51,7 @@ private:
     void applyCheatsToMemory();
     void pollDmac();
     void pollVif();
+    void parseVifPacket(int unit, const std::vector<uint8_t>& pkt);
     void fireVsync();
     uint64_t getFrameCount() const;
 };
