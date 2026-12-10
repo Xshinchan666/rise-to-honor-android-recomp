@@ -263,6 +263,25 @@ void PS2GS::setBitbltbuf(uint64_t v) {
     LOGI("GS BITBLTBUF: dbp=0x%X", bitbltDbp);
 }
 uint32_t PS2GS::getBitbltDest() const { return bitbltDbp; }
+void PS2GS::setTrxpos(uint64_t v) {
+    trxDbx = (uint32_t)((v >> 32) & 0x7FF);
+    trxDby = (uint32_t)((v >> 48) & 0x7FF);
+    LOGI("GS TRXPOS: dbx=%u dby=%u", trxDbx, trxDby);
+}
+void PS2GS::setTrxreg(uint64_t v) {
+    trxRrw = (uint32_t)(v & 0xFFF);
+    trxRrh = (uint32_t)((v >> 32) & 0xFFF);
+    LOGI("GS TRXREG: rrw=%u rrh=%u", trxRrw, trxRrh);
+}
+void PS2GS::setTrxdir(uint64_t v) {
+    trxDir = (uint32_t)(v & 0x3);
+    LOGI("GS TRXDIR: %u (0=host->local, 1=local->host, 2=local->local)", trxDir);
+}
+uint32_t PS2GS::getTrxDir() const { return trxDir; }
+uint32_t PS2GS::getTrxDest() const {
+    uint32_t w = trxRrw != 0 ? trxRrw : 640;
+    return bitbltDbp * 256 + (trxDby * w + trxDbx) * 4;
+}
 uint32_t PS2GS::getTexCbp() const { return texCbp; }
 void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     if (!data || size == 0) return;

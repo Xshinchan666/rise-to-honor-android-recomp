@@ -30,6 +30,11 @@ public:
     uint64_t getTex0(int which) const;
     void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
     void setBitbltbuf(uint64_t v);
+    void setTrxpos(uint64_t v);
+    void setTrxreg(uint64_t v);
+    void setTrxdir(uint64_t v);
+    uint32_t getTrxDir() const;
+    uint32_t getTrxDest() const;
     uint32_t getBitbltDest() const;
     uint32_t getTexCbp() const;
     void setTexa(uint64_t v);
@@ -58,6 +63,7 @@ private:
     uint32_t texCbp = 0;
     uint32_t texCpsm = 0;
     uint32_t bitbltDbp = 0;
+    uint32_t trxDbx = 0, trxDby = 0, trxRrw = 0, trxRrh = 0, trxDir = 0;
     bool texSet = false;
     std::vector<uint32_t> clut;
     void setPixel(int x, int y, uint32_t color);
