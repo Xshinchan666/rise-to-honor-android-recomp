@@ -1,4 +1,6 @@
 #include "ps2_sif.h"
+#include <algorithm>
+#include <cstring>
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -6,7 +8,35 @@ void PS2Sif::reset() {
     bound.clear();
     calls = 0;
     padButtons = 0xFFFF;
+    sif0Buf.clear();
+    sif1Buf.clear();
 }
+void PS2Sif::sendSif0(const uint8_t* data, size_t size) {
+    if (!data || size == 0) return;
+    sif0Buf.insert(sif0Buf.end(), data, data + size);
+}
+size_t PS2Sif::recvSif0(uint8_t* out, size_t size) {
+    size_t n = std::min(size, sif0Buf.size());
+    if (n > 0) {
+        memcpy(out, sif0Buf.data(), n);
+        sif0Buf.erase(sif0Buf.begin(), sif0Buf.begin() + (long)n);
+    }
+    return n;
+}
+void PS2Sif::sendSif1(const uint8_t* data, size_t size) {
+    if (!data || size == 0) return;
+    sif1Buf.insert(sif1Buf.end(), data, data + size);
+}
+size_t PS2Sif::recvSif1(uint8_t* out, size_t size) {
+    size_t n = std::min(size, sif1Buf.size());
+    if (n > 0) {
+        memcpy(out, sif1Buf.data(), n);
+        sif1Buf.erase(sif1Buf.begin(), sif1Buf.begin() + (long)n);
+    }
+    return n;
+}
+size_t PS2Sif::sif0Size() const { return sif0Buf.size(); }
+size_t PS2Sif::sif1Size() const { return sif1Buf.size(); }
 void PS2Sif::setPadButtons(uint16_t buttons) { padButtons = buttons; }
 uint16_t PS2Sif::getPadButtons() const { return padButtons; }
 bool PS2Sif::bind(const std::string& name, uint32_t rpcId) {

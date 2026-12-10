@@ -54,8 +54,28 @@ void PS2VM::pollDmac() {
             LOGI("DMAC ch3 SPU: %u byte dari 0x%08X ke SPU RAM (addr lanjut 0x%X)", bytes, madr, spuDmaAddr);
             continue;
         }
-        if (ch == 5) LOGI("DMAC ch5 SIF0 EE->IOP: madr=0x%08X bcr=0x%08X", madr, bcr);
-        if (ch == 6) LOGI("DMAC ch6 SIF1 IOP->EE: madr=0x%08X bcr=0x%08X", madr, bcr);
+        if (ch == 5) {
+            uint32_t words = bcr & 0xFFFF;
+            if (words == 0) words = 1;
+            uint32_t bytes = words * 4;
+            std::vector<uint8_t> buf(bytes);
+            mem.readBlock(madr, buf.data(), bytes);
+            sif.sendSif0(buf.data(), bytes);
+            mem.write32(base + 0x08, chcr & ~0x01000000u);
+            LOGI("DMAC ch5 SIF0 EE->IOP: %u byte dari 0x%08X (fifo %zu)", bytes, madr, sif.sif0Size());
+            continue;
+        }
+        if (ch == 6) {
+            uint32_t words = bcr & 0xFFFF;
+            if (words == 0) words = 1;
+            uint32_t bytes = words * 4;
+            std::vector<uint8_t> buf(bytes);
+            size_t got = sif.recvSif1(buf.data(), bytes);
+            if (got > 0) mem.writeBlock(madr, buf.data(), got);
+            mem.write32(base + 0x08, chcr & ~0x01000000u);
+            LOGI("DMAC ch6 SIF1 IOP->EE: %zu/%u byte ke 0x%08X", got, bytes, madr);
+            continue;
+        }
         dma.startChannel(ch, madr, bcr);
         dma.tick();
         mem.write32(base + 0x08, chcr & ~0x01000000u);
