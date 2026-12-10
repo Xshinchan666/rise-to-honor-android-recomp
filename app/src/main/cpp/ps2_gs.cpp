@@ -15,7 +15,6 @@ void PS2GS::setDispfb1(uint32_t v) { dispfb1 = v; }
 void PS2GS::setDispfb2(uint32_t v) { dispfb2 = v; }
 uint32_t PS2GS::getDispfb1() const { return dispfb1; }
 uint32_t PS2GS::getDispfb2() const { return dispfb2; }
-}
 void PS2GS::clear(uint32_t color) {
     for (size_t i = 0; i < fbBack.size(); i++) { fbBack[i] = color; zb[i] = 0; }
 }
