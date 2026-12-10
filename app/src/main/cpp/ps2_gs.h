@@ -39,6 +39,7 @@ public:
     void setZbuf(int which, uint64_t v);
     void setXYOffset(int which, uint64_t v);
     void setScissor(int which, uint64_t v);
+    uint64_t getScissor(int which) const;
     void setScanmsk(uint64_t v);
     void setPrimFlags(uint64_t v);
     uint64_t getTex0(int which) const;

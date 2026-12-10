@@ -297,6 +297,7 @@ void PS2GS::setScissor(int which, uint64_t v) {
     scissorOn = true;
     LOGI("GS SCISSOR_%d: x=%d..%d y=%d..%d", which, scX0, scX1, scY0, scY1);
 }
+uint64_t PS2GS::getScissor(int which) const { return which == 1 ? scissor_1 : scissor_2; }
 uint64_t PS2GS::getTex0(int which) const { return which == 1 ? tex0_1 : tex0_2; }
 int PS2GS::getOfx() const { return ofx; }
 int PS2GS::getOfy() const { return ofy; }
