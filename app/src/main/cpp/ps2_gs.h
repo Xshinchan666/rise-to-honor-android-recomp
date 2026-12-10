@@ -24,6 +24,9 @@ public:
     void setScissor(int which, uint64_t v);
     uint64_t getTex0(int which) const;
     void uploadTexture(const uint8_t* data, size_t size, uint32_t addr);
+    void setBitbltbuf(uint64_t v);
+    uint32_t getBitbltDest() const;
+    uint32_t getTexCbp() const;
     uint32_t sampleTex(float u, float v) const;
     int getOfx() const;
     int getOfy() const;
@@ -37,5 +40,11 @@ private:
     std::vector<uint8_t> texMem;
     int texW = 0, texH = 0;
     uint32_t texTbp = 0;
+    uint32_t texPsm = 0;
+    uint32_t texCbp = 0;
+    uint32_t texCpsm = 0;
+    uint32_t bitbltDbp = 0;
+    bool texSet = false;
+    std::vector<uint32_t> clut;
     void setPixel(int x, int y, uint32_t color);
 };

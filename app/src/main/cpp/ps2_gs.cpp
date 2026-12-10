@@ -4,7 +4,7 @@
 #include <android/log.h>
 #define LOG_TAG "ps2xRuntime"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0) {}
+PS2GS::PS2GS() : fb(WIDTH * HEIGHT, 0), texMem(4 * 1024 * 1024, 0), clut(256, 0xFFFFFFFF) {}
 void PS2GS::clear(uint32_t color) {
     for (size_t i = 0; i < fb.size(); i++) fb[i] = color;
 }
@@ -72,12 +72,16 @@ void PS2GS::setTex0(int which, uint64_t v) {
     uint32_t psm = (uint32_t)((v >> 20) & 0x3F);
     if (which == 1) {
         texTbp = tbp;
+        texPsm = psm;
+        texCbp = (uint32_t)((v >> 37) & 0x3FFF);
+        texCpsm = (uint32_t)((v >> 51) & 0xF);
+        texSet = true;
         texW = 1 << ((v >> 26) & 0xF);
         texH = 1 << ((v >> 30) & 0xF);
         if (texW <= 0 || texW > 1024) texW = 256;
         if (texH <= 0 || texH > 1024) texH = 256;
     }
-    LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u tw=%d th=%d", which, tbp, tbw, psm, texW, texH);
+    LOGI("GS TEX0_%d: tbp=0x%X tbw=%u psm=%u tw=%d th=%d cbp=0x%X cpsm=%u", which, tbp, tbw, psm, texW, texH, (uint32_t)((v >> 37) & 0x3FFF), (uint32_t)((v >> 51) & 0xF));
 }
 void PS2GS::setTex1(int which, uint64_t v) {
     if (which == 1) tex1_1 = v; else tex1_2 = v;
@@ -101,21 +105,79 @@ void PS2GS::setScissor(int which, uint64_t v) {
 uint64_t PS2GS::getTex0(int which) const { return which == 1 ? tex0_1 : tex0_2; }
 int PS2GS::getOfx() const { return ofx; }
 int PS2GS::getOfy() const { return ofy; }
+void PS2GS::setBitbltbuf(uint64_t v) {
+    bitbltDbp = (uint32_t)(v & 0x3FFF);
+    LOGI("GS BITBLTBUF: dbp=0x%X", bitbltDbp);
+}
+uint32_t PS2GS::getBitbltDest() const { return bitbltDbp; }
+uint32_t PS2GS::getTexCbp() const { return texCbp; }
 void PS2GS::uploadTexture(const uint8_t* data, size_t size, uint32_t addr) {
     if (!data || size == 0) return;
     if (addr >= texMem.size()) return;
     size_t n = size;
     if ((size_t)addr + n > texMem.size()) n = texMem.size() - addr;
     memcpy(texMem.data() + addr, data, n);
+    if (texSet && texCbp != 0 && addr == texCbp * 256) {
+        size_t entries = 256;
+        if (texCpsm == 0) {
+            for (size_t i = 0; i < entries && i * 4 + 4 <= n; i++) {
+                uint32_t c = 0;
+                memcpy(&c, data + i * 4, 4);
+                clut[i] = 0xFF000000 | c;
+            }
+        } else {
+            for (size_t i = 0; i < entries && i * 2 + 2 <= n; i++) {
+                uint16_t c = 0;
+                memcpy(&c, data + i * 2, 2);
+                uint32_t r = ((c >> 0) & 0x1F) * 255 / 31;
+                uint32_t g = ((c >> 5) & 0x1F) * 255 / 31;
+                uint32_t b = ((c >> 10) & 0x1F) * 255 / 31;
+                uint32_t a = (c & 0x8000) ? 0xFF000000 : 0x00000000;
+                clut[i] = a | (r << 16) | (g << 8) | b;
+            }
+        }
+        LOGI("GS CLUT dimuat %zu entri dari 0x%X cpsm=%u", entries, addr, texCpsm);
+    }
     LOGI("GS tekstur diunggah %zu byte ke 0x%X", n, addr);
 }
 uint32_t PS2GS::sampleTex(float u, float v) const {
-    if (texW <= 0 || texH <= 0 || texTbp == 0) return 0xFFFFFFFF;
+    if (texW <= 0 || texH <= 0 || !texSet) return 0xFFFFFFFF;
     if (u < 0) u = 0; if (u > 1) u = 1;
     if (v < 0) v = 0; if (v > 1) v = 1;
     int x = (int)(u * (texW - 1));
     int y = (int)(v * (texH - 1));
-    size_t off = (size_t)texTbp * 256 + (size_t)(y * texW + x) * 4;
+    size_t base = (size_t)texTbp * 256;
+    if (texPsm == 0x02) {
+        size_t off = base + (size_t)(y * texW + x) * 2;
+        if (off + 2 > texMem.size()) return 0xFFFFFFFF;
+        uint16_t c = 0;
+        memcpy(&c, texMem.data() + off, 2);
+        uint32_t r = ((c >> 0) & 0x1F) * 255 / 31;
+        uint32_t g = ((c >> 5) & 0x1F) * 255 / 31;
+        uint32_t b = ((c >> 10) & 0x1F) * 255 / 31;
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+    if (texPsm == 0x01) {
+        size_t off = base + (size_t)(y * texW + x) * 3;
+        if (off + 3 > texMem.size()) return 0xFFFFFFFF;
+        uint32_t r = texMem[off];
+        uint32_t g = texMem[off + 1];
+        uint32_t b = texMem[off + 2];
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+    if (texPsm == 0x13) {
+        size_t off = base + (size_t)(y * texW + x);
+        if (off >= texMem.size()) return 0xFFFFFFFF;
+        return clut[texMem[off] & 0xFF];
+    }
+    if (texPsm == 0x14) {
+        size_t off = base + (size_t)((y * texW + x) / 2);
+        if (off >= texMem.size()) return 0xFFFFFFFF;
+        uint8_t byte = texMem[off];
+        uint32_t idx = (x & 1) ? (byte >> 4) & 0xF : byte & 0xF;
+        return clut[idx];
+    }
+    size_t off = base + (size_t)(y * texW + x) * 4;
     if (off + 4 > texMem.size()) return 0xFFFFFFFF;
     uint32_t c = 0;
     memcpy(&c, texMem.data() + off, 4);

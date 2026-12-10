@@ -57,6 +57,7 @@ void PS2Gif::handleReg(uint32_t regId, uint64_t v0, uint64_t v1, PS2GS& gs) {
         case 0x19: gs.setXYOffset(2, v0); break;
         case 0x40: gs.setScissor(1, v0); break;
         case 0x41: gs.setScissor(2, v0); break;
+        case 0x50: gs.setBitbltbuf(v0); break;
         case 0x4C: gs.setFrame(1, v0); break;
         case 0x4D: gs.setFrame(2, v0); break;
         case 0x4E: gs.setZbuf(1, v0); break;
@@ -115,8 +116,9 @@ void PS2Gif::processPacket(const uint8_t* data, size_t size, PS2GS& gs) {
     size_t off = 16;
     if (flg == 2) {
         uint32_t tbp = (uint32_t)(gs.getTex0(1) & 0x3FFF);
-        gs.uploadTexture(data + off, size - off, tbp * 256);
-        LOGI("GIF IMAGE: %zu byte transfer ke GS (tekstur tbp=0x%X)", size - off, tbp);
+        uint32_t dest = gs.getBitbltDest() != 0 ? gs.getBitbltDest() * 256 : tbp * 256;
+        gs.uploadTexture(data + off, size - off, dest);
+        LOGI("GIF IMAGE: %zu byte transfer ke GS (dest=0x%X tbp=0x%X)", size - off, dest, tbp);
         return;
     }
     for (uint32_t loop = 0; loop < nloop; loop++) {
