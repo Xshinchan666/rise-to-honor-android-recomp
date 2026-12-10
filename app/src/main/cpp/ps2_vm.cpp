@@ -230,6 +230,12 @@ void PS2VM::runFrame() {
         }
         if ((ran % 1000) == 0) {
             pollDmac();
+            if (sif.sif0Size() > 0) {
+                uint8_t sifBuf[4096];
+                size_t got = sif.recvSif0(sifBuf, sizeof(sifBuf));
+                mem.writeBlock(0x00010000, sifBuf, got);
+                LOGI("SIF0 drain: %zu byte ke RAM IOP 0x00010000", got);
+            }
             pollVif();
             iop.setPadButtons(pad.getButtons());
             dma.tick();
