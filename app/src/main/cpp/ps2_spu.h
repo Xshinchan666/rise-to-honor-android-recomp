@@ -11,6 +11,7 @@ public:
     void keyOff(int voice);
     void setVolume(int voice, uint16_t left, uint16_t right);
     void setVoiceAddr(int voice, uint32_t addr);
+    void setVoiceAdpcm(int voice, bool on);
     void upload(const uint8_t* data, size_t size, uint32_t offset);
     void tick();
     uint64_t getTicks() const;
@@ -23,4 +24,12 @@ private:
     double phase;
     uint32_t voiceAddr[24];
     uint32_t voicePos[24];
+    int16_t vagS1[24];
+    int16_t vagS2[24];
+    uint32_t vagBlockOff[24];
+    int16_t vagBuf[24][28];
+    int vagBufIdx[24];
+    bool voiceAdpcm[24];
+    bool vagEnd[24];
+    int16_t decodeVagSample(int voice);
 };
