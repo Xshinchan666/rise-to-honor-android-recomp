@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(ps2xruntime)
+add_library(ps2xruntime SHARED ps2x_runtime.cpp)
+find_library(log-lib log)
+target_link_libraries(ps2xruntime ${log-lib})
