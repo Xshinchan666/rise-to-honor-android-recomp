@@ -13,9 +13,15 @@ public:
     uint64_t getSteps() const;
     bool isHalted() const;
     void halt();
+    uint32_t getHi() const;
+    uint32_t getLo() const;
 private:
     PS2Memory& mem;
     uint32_t regs[32];
+    uint32_t cop0[32];
+    float fpr[32];
+    uint32_t hi;
+    uint32_t lo;
     uint32_t pc;
     uint32_t nextPc;
     uint64_t steps;
