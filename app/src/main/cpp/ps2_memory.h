@@ -22,6 +22,8 @@ public:
     static constexpr uint32_t SIO2_SIZE = 0x100;
     static constexpr uint32_t SPU_BASE = 0x1F900000;
     static constexpr uint32_t SPU_SIZE = 0x800;
+    static constexpr uint32_t CDVD_BASE = 0x1F402000;
+    static constexpr uint32_t CDVD_SIZE = 0x100;
     static constexpr uint32_t GS_DISPFB1 = 0x70;
     static constexpr uint32_t GS_DISPFB2 = 0x90;
     static constexpr uint32_t SCRATCH_BASE = 0x70000000;
@@ -49,5 +51,6 @@ private:
     std::vector<uint32_t> gs;
     std::vector<uint32_t> sio2;
     std::vector<uint32_t> spu;
+    std::vector<uint32_t> cdvd;
     uint8_t* translate(uint32_t addr, bool& ok) const;
 };
