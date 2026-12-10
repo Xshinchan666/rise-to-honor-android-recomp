@@ -12,6 +12,7 @@
 #include "ps2_bios.h"
 #include "ps2_cdvd.h"
 #include "ps2_sif.h"
+#include "ps2_gif.h"
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -24,6 +25,8 @@ public:
     void pressButton(const std::string& code);
     const std::vector<uint32_t>& getFramebuffer() const;
     void generateAudio(int16_t* out, int count);
+    void runFrame();
+    void feedGifPacket(const uint8_t* data, size_t size);
 private:
     PS2Memory mem;
     PS2EE ee;
@@ -39,7 +42,7 @@ private:
     PS2Bios bios;
     PS2Cdvd cdvd;
     PS2Sif sif;
+    PS2Gif gif;
     std::string status;
-    std::string cheatList;
-    void applyCheatsToMemory();
+    std::vector<uint32_t> framebuffer;
 };
