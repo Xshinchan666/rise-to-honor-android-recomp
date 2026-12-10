@@ -21,6 +21,9 @@ public class MainActivity extends Activity {
     private static final int PICK_BIOS = 1001;
     private TextView statusText;
     private Button openSettingsBtn;
+    private View gamePad;
+    private View settingsScroll;
+    private boolean isPlaying = false;
     private CheckBox chkGod;
     private CheckBox chkHealth;
     private CheckBox chkChi;
@@ -37,6 +40,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         statusText = findViewById(R.id.statusText);
+        gamePad = findViewById(R.id.gamePad);
+        settingsScroll = findViewById(R.id.settingsScroll);
+        gamePad.setVisibility(View.GONE);
+        settingsScroll.setVisibility(View.VISIBLE);
         openSettingsBtn = findViewById(R.id.openSettingsBtn);
         openSettingsBtn.setOnClickListener(v -> openAllFilesSettings());
         chkGod = findViewById(R.id.chkGod);
@@ -66,7 +73,15 @@ public class MainActivity extends Activity {
         Button btnPickBios = findViewById(R.id.btnPickBios);
         btnPickBios.setOnClickListener(v -> pickBios());
         Button btnPlay = findViewById(R.id.btnPlay);
-        btnPlay.setOnClickListener(v -> checkStorageAndScan());
+        btnPlay.setOnClickListener(v -> {
+            isPlaying = true;
+            checkStorageAndScan();
+        });
+        Button btnMenu = findViewById(R.id.btnMenu);
+        btnMenu.setOnClickListener(v -> {
+            isPlaying = false;
+            checkStorageAndScan();
+        });
         checkStorageAndScan();
     }
     @Override
@@ -192,6 +207,9 @@ public class MainActivity extends Activity {
             nativeInfo = "Native runtime belum jalan: " + t.getMessage();
         }
         if (isoPath.isEmpty() || biosPath.isEmpty()) {
+            isPlaying = false;
+            gamePad.setVisibility(View.GONE);
+            settingsScroll.setVisibility(View.VISIBLE);
             String missing = "";
             if (isoPath.isEmpty()) missing += "file .iso game";
             if (biosPath.isEmpty()) {
@@ -200,6 +218,13 @@ public class MainActivity extends Activity {
             }
             statusText.setText("Letakkan " + missing + " ke dalam folder " + GAME_DIR + ".\nBIOS tidak disertakan di aplikasi, pakai BIOS dari PS2 kamu sendiri, lalu ketuk 'Pilih BIOS' untuk menyalinnya ke folder game.\nFolder sudah dibuat otomatis.\n" + nativeInfo);
         } else {
+            if (isPlaying) {
+                gamePad.setVisibility(View.VISIBLE);
+                settingsScroll.setVisibility(View.GONE);
+            } else {
+                gamePad.setVisibility(View.GONE);
+                settingsScroll.setVisibility(View.VISIBLE);
+            }
             statusText.setText("Siap main.\nISO: " + isoPath + "\nBIOS: " + biosPath + "\nCheat: " + cheats + "\n" + nativeInfo);
         }
     }
