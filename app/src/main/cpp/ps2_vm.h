@@ -6,6 +6,7 @@
 #include "ps2_dma.h"
 #include "ps2_spu.h"
 #include "ps2_pad.h"
+#include "ps2_driver.h"
 #include "ps2_gs.h"
 #include <string>
 class PS2VM {
@@ -23,6 +24,7 @@ private:
     PS2DMA dma;
     PS2SPU spu;
     PS2Pad pad;
+    PS2Driver driver;
     PS2GS gs;
     std::string status;
     std::string cheatList;
