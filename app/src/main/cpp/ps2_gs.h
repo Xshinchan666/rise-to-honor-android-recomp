@@ -68,6 +68,9 @@ public:
     void setTexa(uint64_t v);
     void setAlpha(uint64_t v);
     void setTest(uint64_t v);
+    uint64_t getTexa() const;
+    uint64_t getAlpha() const;
+    uint64_t getTest() const;
     uint32_t sampleTex(float u, float v) const;
     int getOfx() const;
     int getOfy() const;

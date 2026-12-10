@@ -117,6 +117,9 @@ void PS2GS::setTest(uint64_t v) {
     testReg = v;
     LOGI("GS TEST: ate=%u atst=%u aref=%u afail=%u", (uint32_t)(v & 0x1), (uint32_t)((v >> 1) & 0x7), (uint32_t)((v >> 4) & 0xFF), (uint32_t)((v >> 15) & 0x1));
 }
+uint64_t PS2GS::getTexa() const { return texaReg; }
+uint64_t PS2GS::getAlpha() const { return alphaReg; }
+uint64_t PS2GS::getTest() const { return testReg; }
 uint32_t PS2GS::applyBlend(int x, int y, uint32_t src, uint32_t srcA, bool& skip) const {
     skip = false;
     if (testReg & 0x1) {
@@ -317,10 +320,6 @@ void PS2GS::setTrxpos(uint64_t v) {
     trxDby = (uint32_t)((v >> 48) & 0x7FF);
     LOGI("GS TRXPOS: dbx=%u dby=%u", trxDbx, trxDby);
 }
-uint32_t PS2GS::getTrxDbx() const { return trxDbx; }
-uint32_t PS2GS::getTrxDby() const { return trxDby; }
-uint32_t PS2GS::getTrxRrw() const { return trxRrw; }
-uint32_t PS2GS::getTrxRrh() const { return trxRrh; }
 void PS2GS::setTrxreg(uint64_t v) {
     trxRrw = (uint32_t)(v & 0xFFF);
     trxRrh = (uint32_t)((v >> 32) & 0xFFF);
