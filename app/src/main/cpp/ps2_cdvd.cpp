@@ -89,27 +89,26 @@ std::vector<uint8_t> PS2Cdvd::readSectors(uint32_t lba, uint32_t count) {
     LOGI("CDVD baca %u sektor dari LBA %u (%zu byte)", count, lba, n);
     return out;
 }
-uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
+uint32_t PS2Cdvd::findInDir(uint32_t dirLba, uint32_t dirSize, const std::string& want, uint32_t& outSize, int depth) {
+    if (depth > 4) return 0;
     uint8_t sector[SECTOR_SIZE];
-    if (!readSector(16, sector)) return 0;
-    uint32_t rootLba = 0;
-    uint32_t rootSize = 0;
-    memcpy(&rootLba, sector + 156 + 2, 4);
-    memcpy(&rootSize, sector + 156 + 10, 4);
-    uint32_t sectors = (rootSize + SECTOR_SIZE - 1) / SECTOR_SIZE;
-    std::string want = name;
-    for (char& c : want) c = (char)toupper((unsigned char)c);
+    uint32_t sectors = (dirSize + SECTOR_SIZE - 1) / SECTOR_SIZE;
     for (uint32_t s = 0; s < sectors; s++) {
-        if (!readSector(rootLba + s, sector)) break;
+        if (!readSector(dirLba + s, sector)) break;
         uint32_t off = 0;
         while (off < SECTOR_SIZE) {
             uint8_t len = sector[off];
             if (len == 0) break;
             uint8_t nameLen = sector[off + 32];
+            uint8_t flags = sector[off + 25];
             uint32_t lba = 0;
             uint32_t sz = 0;
             memcpy(&lba, sector + off + 2, 4);
             memcpy(&sz, sector + off + 10, 4);
+            if (nameLen == 1 && (sector[off + 33] == 0x00 || sector[off + 33] == 0x01)) {
+                off += len;
+                continue;
+            }
             std::string fname((char*)(sector + off + 33), nameLen);
             for (char& c : fname) c = (char)toupper((unsigned char)c);
             size_t semi = fname.find(';');
@@ -118,10 +117,25 @@ uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
                 outSize = sz;
                 return lba;
             }
+            if (flags & 0x02) {
+                uint32_t found = findInDir(lba, sz, want, outSize, depth + 1);
+                if (found != 0) return found;
+            }
             off += len;
         }
     }
     return 0;
+}
+uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
+    uint8_t sector[SECTOR_SIZE];
+    if (!readSector(16, sector)) return 0;
+    uint32_t rootLba = 0;
+    uint32_t rootSize = 0;
+    memcpy(&rootLba, sector + 156 + 2, 4);
+    memcpy(&rootSize, sector + 156 + 10, 4);
+    std::string want = name;
+    for (char& c : want) c = (char)toupper((unsigned char)c);
+    return findInDir(rootLba, rootSize, want, outSize, 0);
 }
 std::vector<uint8_t> PS2Cdvd::readFileByName(const std::string& name) {
     uint32_t sz = 0;

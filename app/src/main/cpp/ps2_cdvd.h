@@ -31,5 +31,6 @@ private:
     uint32_t totalSectors = 0;
     uint32_t currentLba = 0;
     uint32_t findFileLba(const std::string& name, uint32_t& outSize);
+    uint32_t findInDir(uint32_t dirLba, uint32_t dirSize, const std::string& want, uint32_t& outSize, int depth);
     std::vector<uint8_t> readFileByName(const std::string& name);
 };
