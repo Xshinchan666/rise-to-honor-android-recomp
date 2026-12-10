@@ -65,12 +65,24 @@ void PS2IOP::setPadButtons(uint16_t b) { padButtons = b; }
 uint16_t PS2IOP::getPadButtons() const { return padButtons; }
 uint32_t PS2IOP::getReg(int i) const { return (i >= 0 && i < 32) ? regs[i] : 0; }
 void PS2IOP::setReg(int i, uint32_t v) { writeReg(i, v); }
+void PS2IOP::setAnalog(uint8_t lx, uint8_t ly, uint8_t rx, uint8_t ry) {
+    analogLx = lx; analogLy = ly; analogRx = rx; analogRy = ry;
+}
+void PS2IOP::setAnalogMode(bool on) { analogMode = on; }
 int32_t PS2IOP::writePadData(uint32_t addr) {
     if (addr == 0) return -1;
     mem.write8(addr, 0xFF);
     mem.write8(addr + 1, 0xFF);
     mem.write8(addr + 2, (uint8_t)(padButtons & 0xFF));
     mem.write8(addr + 3, (uint8_t)((padButtons >> 8) & 0xFF));
+    if (analogMode) {
+        mem.write8(addr + 4, analogRx);
+        mem.write8(addr + 5, analogRy);
+        mem.write8(addr + 6, analogLx);
+        mem.write8(addr + 7, analogLy);
+        LOGI("IOP padman tulis data pad analog 0x%04X lx=%u ly=%u rx=%u ry=%u ke 0x%08X", padButtons, analogLx, analogLy, analogRx, analogRy, addr);
+        return 1;
+    }
     LOGI("IOP padman tulis data pad 0x%04X ke 0x%08X", padButtons, addr);
     return 1;
 }

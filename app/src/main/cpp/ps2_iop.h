@@ -21,6 +21,8 @@ public:
     int32_t callModule(const std::string& name, uint32_t funcNo);
     int32_t callModuleWithArgs(const std::string& name, uint32_t funcNo, uint32_t a0, uint32_t a1);
     void setPadButtons(uint16_t b);
+    void setAnalog(uint8_t lx, uint8_t ly, uint8_t rx, uint8_t ry);
+    void setAnalogMode(bool on);
     uint16_t getPadButtons() const;
     uint32_t getReg(int i) const;
     void setReg(int i, uint32_t v);
@@ -35,6 +37,8 @@ private:
     PS2Memory& mem;
     uint32_t regs[32];
     uint32_t cop0[32];
+    uint8_t analogLx = 128, analogLy = 128, analogRx = 128, analogRy = 128;
+    bool analogMode = false;
     uint32_t timerCount[3];
     uint32_t timerTarget[3];
     uint32_t timerMode[3];
