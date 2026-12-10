@@ -202,6 +202,19 @@ void PS2VM::runFrame() {
     }
     sif.setPadButtons(pad.getButtons());
     fireVsync();
+    {
+        uint32_t pc = ee.getPc();
+        const char* region = "RAM";
+        if (pc >= 0xBFC00000 && pc < 0xC0000000) region = "BIOS";
+        else if (elfEntry != 0 && pc == elfEntry) region = "ELF entry";
+        else if (elfEntry != 0 && pc >= 0x00100000 && pc < 0x02000000) region = "ELF";
+        char live[512];
+        snprintf(live, sizeof(live), "LIVE frame=%llu EE %s PC=0x%08X langkah=%llu syscall=%u, IOP PC=0x%08X langkah=%llu, VU1 langkah=%llu, DMA %llu byte",
+            (unsigned long long)frameCount, region, pc, (unsigned long long)ee.getSteps(),
+            ee.getLastSyscall(), iop.getPc(), (unsigned long long)iop.getSteps(),
+            (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred());
+        status = live;
+    }
     while (dma.hasGifPacket()) {
         std::vector<uint8_t> pkt = dma.takeGifPacket();
         feedGifPacket(pkt.data(), pkt.size());
@@ -287,6 +300,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
         return status;
     }
     applyCheatsToMemory();
+    elfEntry = entry;
     ee.reset(bios.isLoaded() && bios.isValid() ? bios.getEntry() : entry);
     iop.reset(0x1FC00000);
     vu0.reset();

@@ -48,6 +48,7 @@ private:
     std::string status;
     std::string cheatList;
     uint64_t frameCount = 0;
+    uint32_t elfEntry = 0;
     void applyCheatsToMemory();
     void pollDmac();
     void pollVif();
