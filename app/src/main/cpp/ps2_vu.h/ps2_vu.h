@@ -1,0 +1,28 @@
+#pragma once
+#include <cstdint>
+#include <vector>
+#include <array>
+struct Vec4 {
+    float x = 0, y = 0, z = 0, w = 0;
+};
+class PS2VU {
+public:
+    explicit PS2VU(int unit);
+    void reset();
+    void loadMicro(const uint8_t* data, size_t size);
+    void step();
+    void run(uint32_t cycles);
+    uint32_t getPc() const;
+    uint64_t getSteps() const;
+    bool isHalted() const;
+    Vec4 getVf(int i) const;
+private:
+    int unit;
+    std::array<Vec4, 32> vf;
+    uint32_t vi[16];
+    std::vector<uint32_t> micro;
+    uint32_t pc;
+    uint64_t steps;
+    bool halted;
+    float q;
+};
