@@ -10,6 +10,8 @@ public:
     void keyOn(int voice);
     void keyOff(int voice);
     void setVolume(int voice, uint16_t left, uint16_t right);
+    void setPitch(int voice, uint16_t pitch);
+    void setAdsr(int voice, uint16_t adsr1, uint16_t adsr2);
     void setVoiceAddr(int voice, uint32_t addr);
     void setVoiceAdpcm(int voice, bool on);
     void upload(const uint8_t* data, size_t size, uint32_t offset);
@@ -31,5 +33,14 @@ private:
     int vagBufIdx[24];
     bool voiceAdpcm[24];
     bool vagEnd[24];
+    uint16_t volL[24];
+    uint16_t volR[24];
+    uint16_t voicePitch[24];
+    double pitchPos[24];
+    uint16_t adsr1Reg[24];
+    uint16_t adsr2Reg[24];
+    uint8_t adsrPhase[24];
+    double adsrLevel[24];
+    int16_t curSample[24];
     int16_t decodeVagSample(int voice);
 };

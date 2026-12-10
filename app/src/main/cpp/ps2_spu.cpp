@@ -10,6 +10,10 @@ PS2SPU::PS2SPU() : spuRam(SPU_RAM_SIZE, 0), keyOnMask(0), ticks(0), phase(0) {
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
         voiceAdpcm[i] = true; vagEnd[i] = false;
         for (int j = 0; j < 28; j++) vagBuf[i][j] = 0;
+        volL[i] = 0x3FFF; volR[i] = 0x3FFF;
+        voicePitch[i] = 0x1000; pitchPos[i] = 0;
+        adsr1Reg[i] = 0; adsr2Reg[i] = 0;
+        adsrPhase[i] = 0; adsrLevel[i] = 0; curSample[i] = 0;
     }
 }
 void PS2SPU::reset() {
@@ -20,6 +24,10 @@ void PS2SPU::reset() {
     for (int i = 0; i < 24; i++) {
         vagS1[i] = 0; vagS2[i] = 0; vagBlockOff[i] = 0; vagBufIdx[i] = 28;
         voiceAdpcm[i] = true; vagEnd[i] = false;
+        volL[i] = 0x3FFF; volR[i] = 0x3FFF;
+        voicePitch[i] = 0x1000; pitchPos[i] = 0;
+        adsr1Reg[i] = 0; adsr2Reg[i] = 0;
+        adsrPhase[i] = 0; adsrLevel[i] = 0; curSample[i] = 0;
     }
 }
 void PS2SPU::keyOn(int voice) {
@@ -31,6 +39,10 @@ void PS2SPU::keyOn(int voice) {
     vagBlockOff[voice] = 0;
     vagBufIdx[voice] = 28;
     vagEnd[voice] = false;
+    pitchPos[voice] = 0;
+    adsrPhase[voice] = 0;
+    adsrLevel[voice] = 0;
+    curSample[voice] = 0;
     LOGI("SPU keyOn voice %d addr=0x%X adpcm=%d", voice, voiceAddr[voice], voiceAdpcm[voice] ? 1 : 0);
 }
 void PS2SPU::setVoiceAdpcm(int voice, bool on) {
@@ -86,10 +98,23 @@ void PS2SPU::upload(const uint8_t* data, size_t size, uint32_t offset) {
 }
 void PS2SPU::keyOff(int voice) {
     if (voice < 0 || voice >= 24) return;
-    keyOnMask &= ~(1u << voice);
+    adsrPhase[voice] = 3;
+}
+void PS2SPU::setPitch(int voice, uint16_t pitch) {
+    if (voice < 0 || voice >= 24) return;
+    voicePitch[voice] = pitch;
+    LOGI("SPU voice %d pitch=0x%X (rate %.3f)", voice, pitch, pitch / 4096.0);
+}
+void PS2SPU::setAdsr(int voice, uint16_t adsr1, uint16_t adsr2) {
+    if (voice < 0 || voice >= 24) return;
+    adsr1Reg[voice] = adsr1;
+    adsr2Reg[voice] = adsr2;
+    LOGI("SPU voice %d ADSR1=0x%04X ADSR2=0x%04X", voice, adsr1, adsr2);
 }
 void PS2SPU::setVolume(int voice, uint16_t left, uint16_t right) {
     if (voice < 0 || voice >= 24) return;
+    volL[voice] = left;
+    volR[voice] = right;
     LOGI("SPU voice %d volume L=%u R=%u", voice, left, right);
 }
 void PS2SPU::tick() { ticks++; }
@@ -102,14 +127,35 @@ void PS2SPU::generateSamples(int16_t* out, int count) {
         bool anySample = false;
         for (int v = 0; v < 24; v++) {
             if (!(keyOnMask & (1u << v))) continue;
-            int16_t s = 0;
-            if (voiceAdpcm[v]) {
-                s = decodeVagSample(v);
-            } else {
-                uint32_t idx = (voiceAddr[v] + voicePos[v] * 2) % (SPU_RAM_SIZE - 1);
-                s = (int16_t)(spuRam[idx] | (spuRam[idx + 1] << 8));
-                voicePos[v]++;
+            double rate = voicePitch[v] / 4096.0;
+            if (rate <= 0) rate = 1.0;
+            pitchPos[v] += rate;
+            if (pitchPos[v] >= 1.0) {
+                pitchPos[v] -= 1.0;
+                if (voiceAdpcm[v]) {
+                    curSample[v] = decodeVagSample(v);
+                } else {
+                    uint32_t idx = (voiceAddr[v] + voicePos[v] * 2) % (SPU_RAM_SIZE - 1);
+                    curSample[v] = (int16_t)(spuRam[idx] | (spuRam[idx + 1] << 8));
+                    voicePos[v]++;
+                }
             }
+            uint32_t ar = (adsr1Reg[v] >> 10) & 0x1F;
+            uint32_t dr = (adsr1Reg[v] >> 6) & 0xF;
+            uint32_t sl = adsr1Reg[v] & 0x3F;
+            uint32_t rr = (adsr2Reg[v] >> 6) & 0xF;
+            if (adsrPhase[v] == 0) {
+                adsrLevel[v] += (ar + 1) / 64.0;
+                if (adsrLevel[v] >= 1.0) { adsrLevel[v] = 1.0; adsrPhase[v] = 1; }
+            } else if (adsrPhase[v] == 1) {
+                adsrLevel[v] -= (dr + 1) / 512.0;
+                if (adsrLevel[v] <= sl / 64.0) { adsrLevel[v] = sl / 64.0; adsrPhase[v] = 2; }
+            } else if (adsrPhase[v] == 3) {
+                adsrLevel[v] -= (rr + 1) / 256.0;
+                if (adsrLevel[v] <= 0) { adsrLevel[v] = 0; keyOnMask &= ~(1u << v); }
+            }
+            double gain = ((volL[v] + volR[v]) / 2.0) / 16383.0;
+            int32_t s = (int32_t)(curSample[v] * adsrLevel[v] * gain);
             if (s != 0) anySample = true;
             mix += s;
         }
