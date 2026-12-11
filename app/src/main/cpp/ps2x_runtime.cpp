@@ -96,6 +96,11 @@ Java_com_rise_honor_MainActivity_nativeGetFrame(JNIEnv* env, jobject thiz) {
     }
     return arr;
 }
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_rise_honor_MainActivity_nativeGetStatus(JNIEnv* env, jobject thiz) {
+    std::string s = gVm.getStatus();
+    return env->NewStringUTF(s.c_str());
+}
 extern "C" JNIEXPORT void JNICALL
 Java_com_rise_honor_MainActivity_nativeButton(JNIEnv* env, jobject thiz, jstring code) {
     if (code == nullptr) return;

@@ -6,11 +6,14 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.system.Os;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -28,6 +31,21 @@ public class MainActivity extends Activity {
     private Button btnPickBios;
     private View gamePad;
     private View settingsScroll;
+    private View rootLayout;
+    private TextView liveText;
+    private final Handler liveHandler = new Handler(Looper.getMainLooper());
+    private final Runnable liveUpdater = new Runnable() {
+        @Override
+        public void run() {
+            if (isPlaying && !booting && liveText != null) {
+                try {
+                    liveText.setText(nativeGetStatus());
+                } catch (Throwable ignored) {
+                }
+                liveHandler.postDelayed(this, 500);
+            }
+        }
+    };
     private boolean isPlaying = false;
     private boolean booted = false;
     private boolean booting = false;
@@ -46,6 +64,7 @@ public class MainActivity extends Activity {
     }
 
     public native String nativeInit();
+    public native String nativeGetStatus();
     public native void nativeButton(String code);
     public native void nativeCheat(String cheats);
     public native int[] nativeGetFrame();
@@ -67,7 +86,14 @@ public class MainActivity extends Activity {
         gameView = new GameView(this, this);
         gameView.setVisibility(View.GONE);
         addContentView(gameView, new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        gamePad.bringToFront();
+        rootLayout = (View) settingsScroll.getParent();
+        liveText = new TextView(this);
+        liveText.setTextColor(0xFFFFFFFF);
+        liveText.setTextSize(11);
+        liveText.setBackgroundColor(0x88000000);
+        liveText.setPadding(8, 8, 8, 8);
+        liveText.setVisibility(View.GONE);
+        addContentView(liveText, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         spuPlayer = new SpuPlayer(this);
         openSettingsBtn = findViewById(R.id.openSettingsBtn);
         openSettingsBtn.setOnClickListener(v -> openAllFilesSettings());
@@ -227,6 +253,10 @@ public class MainActivity extends Activity {
 
     private void applyPlayingVisibility() {
         if (isPlaying && !booting) {
+            if (rootLayout != null) {
+                rootLayout.setBackgroundColor(0x00000000);
+                rootLayout.bringToFront();
+            }
             gamePad.setVisibility(View.VISIBLE);
             settingsScroll.setVisibility(View.GONE);
             if (gameView != null) {
@@ -235,7 +265,13 @@ public class MainActivity extends Activity {
             }
             if (spuPlayer != null) spuPlayer.start();
             try { nativeStartLoop(); } catch (Throwable ignored) {}
+            if (liveText != null) {
+                liveText.setVisibility(View.VISIBLE);
+                liveHandler.removeCallbacks(liveUpdater);
+                liveHandler.post(liveUpdater);
+            }
         } else {
+            if (rootLayout != null) rootLayout.setBackgroundColor(0xFF111111);
             gamePad.setVisibility(View.GONE);
             settingsScroll.setVisibility(View.VISIBLE);
             if (gameView != null) {
@@ -244,6 +280,8 @@ public class MainActivity extends Activity {
             }
             if (spuPlayer != null) spuPlayer.stop();
             try { nativeStopLoop(); } catch (Throwable ignored) {}
+            liveHandler.removeCallbacks(liveUpdater);
+            if (liveText != null) liveText.setVisibility(View.GONE);
         }
     }
 

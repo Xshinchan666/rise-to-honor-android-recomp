@@ -389,6 +389,7 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     GSVertex v3{320, 360, 0xFF0000FF};
     gs.drawTriangle(v1, v2, v3);
     gs.drawRect(40, 400, 560, 8, 0xFFFFFFFF);
+    gs.flip();
     char buf[1024];
     snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, MC %s, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), memcard.isOpen() ? "ok" : "-", drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
     status = buf;
