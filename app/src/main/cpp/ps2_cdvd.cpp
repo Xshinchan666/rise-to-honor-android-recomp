@@ -141,6 +141,9 @@ uint32_t PS2Cdvd::findFileLba(const std::string& name, uint32_t& outSize) {
     memcpy(&rootSize, sector + 156 + 10, 4);
     std::string want = name;
     for (char& c : want) c = (char)toupper((unsigned char)c);
+    while (!want.empty() && (want.front() == '\\' || want.front() == '/')) want.erase(want.begin());
+    size_t semi = want.find(';');
+    if (semi != std::string::npos) want = want.substr(0, semi);
     return findInDir(rootLba, rootSize, want, outSize, 0);
 }
 std::vector<uint8_t> PS2Cdvd::readFileByName(const std::string& name) {

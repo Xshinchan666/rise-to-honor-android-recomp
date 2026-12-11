@@ -37,6 +37,9 @@ uint32_t PS2Iso::findFileLba(const std::string& name, uint32_t& outSize) {
     uint32_t sectors = (rootSize + 2047) / 2048;
     std::string want = name;
     for (char& c : want) c = (char)toupper((unsigned char)c);
+    while (!want.empty() && (want.front() == '\\' || want.front() == '/')) want.erase(want.begin());
+    size_t semi = want.find(';');
+    if (semi != std::string::npos) want = want.substr(0, semi);
     for (uint32_t s = 0; s < sectors; s++) {
         if (!readSector(rootLba + s, sector)) return 0;
         uint32_t off = 0;

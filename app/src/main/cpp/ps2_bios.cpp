@@ -17,12 +17,17 @@ bool PS2Bios::load(const std::string& path) {
     fseek(f, 0, SEEK_SET);
     if (sz <= 0 || sz > (long)BIOS_SIZE_MAX) { fclose(f); return false; }
     size = (uint32_t)sz;
-    uint8_t head[512];
+    uint8_t head[4096];
     size_t n = fread(head, 1, sizeof(head), f);
     fclose(f);
     if (n < 16) return false;
     const char* magic = "Sony Computer Entertainment";
-    if (memcmp(head, magic, strlen(magic)) == 0) {
+    size_t magicLen = strlen(magic);
+    bool found = false;
+    for (size_t i = 0; i + magicLen <= n; i++) {
+        if (memcmp(head + i, magic, magicLen) == 0) { found = true; break; }
+    }
+    if (found) {
         valid = true;
         version = "SCPH";
         if (size >= 4) version += " " + std::to_string(size / (1024 * 1024)) + "MB";
