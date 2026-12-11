@@ -113,12 +113,14 @@ void PS2EE::setD(int i, double v) {
     fpr[p + 1] = bitsToFloat((uint32_t)(bits >> 32));
 }
 void PS2EE::triggerException(uint32_t excCode, uint32_t epc) {
+    exceptionCount++;
     cop0[14] = epc;
     cop0[13] = (cop0[13] & ~0x7Cu) | ((excCode & 0x1F) << 2);
     cop0[12] |= 0x2;
     nextPc = 0x80000180;
 }
 uint32_t PS2EE::getLastSyscall() const { return lastSyscall; }
+uint32_t PS2EE::getExceptionCount() const { return exceptionCount; }
 void PS2EE::step() {
     if (halted) return;
     uint32_t instr = mem.read32(pc);
