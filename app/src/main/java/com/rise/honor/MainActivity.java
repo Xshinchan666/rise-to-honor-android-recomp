@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.system.Os;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -93,7 +94,9 @@ public class MainActivity extends Activity {
         liveText.setBackgroundColor(0x88000000);
         liveText.setPadding(8, 8, 8, 8);
         liveText.setVisibility(View.GONE);
-        addContentView(liveText, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams liveLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        liveLp.gravity = Gravity.BOTTOM;
+        addContentView(liveText, liveLp);
         spuPlayer = new SpuPlayer(this);
         openSettingsBtn = findViewById(R.id.openSettingsBtn);
         openSettingsBtn.setOnClickListener(v -> openAllFilesSettings());
@@ -257,6 +260,7 @@ public class MainActivity extends Activity {
                 rootLayout.setBackgroundColor(0x00000000);
                 rootLayout.bringToFront();
             }
+            if (liveText != null) liveText.bringToFront();
             gamePad.setVisibility(View.VISIBLE);
             settingsScroll.setVisibility(View.GONE);
             if (gameView != null) {

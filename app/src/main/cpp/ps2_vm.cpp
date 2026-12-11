@@ -356,8 +356,14 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     vu1.reset();
     uint64_t maxSteps = 500000;
     uint64_t ran = 0;
+    std::string eeTrace;
     while (ran < maxSteps && !ee.isHalted()) {
         ee.step();
+        if ((ran % 50000) == 0) {
+            char pcbuf[16];
+            snprintf(pcbuf, sizeof(pcbuf), "0x%08X ", ee.getPc());
+            eeTrace += pcbuf;
+        }
         if ((ran % 10) == 0 && !iop.isHalted()) iop.step();
         if ((ran % 100) == 0) {
             vu0.run(10);
@@ -390,8 +396,8 @@ std::string PS2VM::boot(const std::string& isoPath, const std::string& biosPath,
     gs.drawTriangle(v1, v2, v3);
     gs.drawRect(40, 400, 560, 8, 0xFFFFFFFF);
     gs.flip();
-    char buf[1024];
-    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, MC %s, Driver %s, BIOS %s", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), memcard.isOpen() ? "ok" : "-", drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE");
+    char buf[2048];
+    snprintf(buf, sizeof(buf), "VM FINAL dari nol: ELF %s entry=0x%08X, EE %llu langkah PC=0x%08X, IOP %llu langkah PC=0x%08X, VU0 %llu langkah, VU1 %llu langkah, DMA %llu byte, SPU %llu tick (%d voice aktif), SIF %u modul (%s), CDVD %u sektor, PAD 0x%04X, MC %s, Driver %s, BIOS %s, Jejak EE: %s, instr@PC=0x%08X", bootElf.c_str(), entry, (unsigned long long)ee.getSteps(), ee.getPc(), (unsigned long long)iop.getSteps(), iop.getPc(), (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(), (unsigned long long)dma.getTransferred(), (unsigned long long)spu.getTicks(), spu.getActiveVoices(), sif.getBoundCount(), sif.getBoundNames().c_str(), cdvd.getTotalSectors(), pad.getButtons(), memcard.isOpen() ? "ok" : "-", drvPath.c_str(), biosLoaded ? bios.getVersion().c_str() : "HLE", eeTrace.c_str(), mem.read32(ee.getPc()));
     status = buf;
     LOGI("%s", status.c_str());
     return status;

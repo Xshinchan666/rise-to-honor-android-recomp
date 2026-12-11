@@ -139,8 +139,9 @@
             android:layout_width="72dp"
             android:layout_height="40dp"
             android:layout_alignParentTop="true"
-            android:layout_centerHorizontal="true"
-            android:layout_marginEnd="40dp"
+            android:layout_toStartOf="@id/btnStart"
+            android:layout_alignTop="@id/btnStart"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/pad_button"
             android:text="Select"
             android:textColor="#FFFFFFFF" />
@@ -160,8 +161,9 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_alignParentBottom="true"
-            android:layout_centerHorizontal="true"
-            android:layout_marginEnd="40dp"
+            android:layout_toStartOf="@id/btnR3"
+            android:layout_alignTop="@id/btnR3"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/pad_button"
             android:text="L3"
             android:textColor="#FFFFFFFF" />
@@ -172,7 +174,6 @@
             android:layout_height="56dp"
             android:layout_alignParentBottom="true"
             android:layout_centerHorizontal="true"
-            android:layout_marginStart="40dp"
             android:background="@drawable/pad_button"
             android:text="R3"
             android:textColor="#FFFFFFFF" />
