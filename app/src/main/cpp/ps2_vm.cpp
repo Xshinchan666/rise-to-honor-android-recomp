@@ -252,9 +252,9 @@ void PS2VM::runFrame() {
         else if (elfEntry != 0 && pc == elfEntry) region = "ELF entry";
         else if (elfEntry != 0 && pc >= 0x00100000 && pc < 0x02000000) region = "ELF";
         char live[512];
-        snprintf(live, sizeof(live), "LIVE frame=%llu EE %s PC=0x%08X langkah=%llu syscall=%u, EE timer T0=%u irq=%d timer T1=%u irq=%d, IOP PC=0x%08X langkah=%llu timer T0=%u irq=%d timer T1=%u irq=%d timer T2=%u irq=%d, VU0 langkah=%llu, VU1 langkah=%llu, DMA %llu byte, SPU voice aktif=%d, SIF0=%zu byte SIF1=%zu byte panggilan=%u, CDVD %s sektor=%u, GS DISPFB1=0x%08X DISPFB2=0x%08X, INTC STAT=0x%08X MASK=0x%08X",
+        snprintf(live, sizeof(live), "LIVE frame=%llu EE %s PC=0x%08X langkah=%llu syscall=%u, EE timer T0=%u irq=%d timer T1=%u irq=%d timer T2=%u irq=%d, IOP PC=0x%08X langkah=%llu timer T0=%u irq=%d timer T1=%u irq=%d timer T2=%u irq=%d, VU0 langkah=%llu, VU1 langkah=%llu, DMA %llu byte, SPU voice aktif=%d, SIF0=%zu byte SIF1=%zu byte panggilan=%u, CDVD %s sektor=%u, GS DISPFB1=0x%08X DISPFB2=0x%08X, INTC STAT=0x%08X MASK=0x%08X",
             (unsigned long long)frameCount, region, pc, (unsigned long long)ee.getSteps(),
-            ee.getLastSyscall(), ee.getTimerCount(0), ee.getTimerIrq(0) ? 1 : 0, ee.getTimerCount(1), ee.getTimerIrq(1) ? 1 : 0,
+            ee.getLastSyscall(), ee.getTimerCount(0), ee.getTimerIrq(0) ? 1 : 0, ee.getTimerCount(1), ee.getTimerIrq(1) ? 1 : 0, ee.getTimerCount(2), ee.getTimerIrq(2) ? 1 : 0,
             iop.getPc(), (unsigned long long)iop.getSteps(), iop.getTimerCount(0), iop.getTimerIrq(0) ? 1 : 0, iop.getTimerCount(1), iop.getTimerIrq(1) ? 1 : 0, iop.getTimerCount(2), iop.getTimerIrq(2) ? 1 : 0,
             (unsigned long long)vu0.getSteps(), (unsigned long long)vu1.getSteps(),
             (unsigned long long)dma.getTransferred(), spu.getActiveVoices(),
